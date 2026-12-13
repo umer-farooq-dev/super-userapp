@@ -1,0 +1,930 @@
+import 'package:sixam_mart/api/response_parser.dart';
+import 'package:sixam_mart/api/json_reader.dart';
+import 'package:sixam_mart/common/models/pagination_model.dart';
+
+import 'package:sixam_mart/features/address/domain/models/address_model.dart';
+import 'package:sixam_mart/features/order/domain/models/order_parcel_measurement_model.dart';
+import 'package:sixam_mart/features/parcel/domain/models/parcel_category_model.dart';
+import 'package:sixam_mart/features/pro/domain/models/pro_active_offer_model.dart';
+import 'package:sixam_mart/features/store/domain/models/store_model.dart';
+import 'package:sixam_mart/helper/date_converter.dart';
+import 'package:sixam_mart/helper/type_converter_helper.dart';
+
+class PaginatedOrderModel {
+  int? totalSize;
+  String? limit;
+  int? offset;
+  List<OrderModel>? orders;
+
+  PaginatedOrderModel({this.totalSize, this.limit, this.offset, this.orders});
+
+  PaginatedOrderModel.fromJson(Map<String, dynamic> json) {
+    // Paging arrives flat (`total_size`/`limit`/`offset`) on the legacy format
+    // and nested under `pagination` now. Property names are unchanged, so no
+    // caller needs an edit.
+    final PaginationModel pg = PaginationModel.fromJson(json);
+    totalSize = pg.totalSize;
+    limit = pg.limit?.toString();
+    offset = pg.offset;
+    // The list moved to `data` in the new API format. `listOf` checks the legacy
+    // key first, so a backend still answering with `orders` parses exactly as before
+    // and only the new shape is newly understood.
+    final List<dynamic>? orderEntries = ResponseParser.listOf(json, legacyKey: 'orders');
+    if (orderEntries != null) {
+      orders = [];
+      for (final dynamic v in orderEntries) {
+        orders!.add(OrderModel.fromJson(v));
+      }
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['total_size'] = totalSize;
+    data['limit'] = limit;
+    data['offset'] = offset;
+    if (orders != null) {
+      data['orders'] = orders!.map((v) => v.toJson()).toList();
+    }
+    return data;
+  }
+
+}
+
+class OrderModel {
+  // A series' parent stays pending until every order is finished, so its progress is the current order's.
+  String? get currentStatus => isRepeatParent ? activeOrderStatus ?? orderStatus : orderStatus;
+
+  int? id;
+  int? userId;
+  double? orderAmount;
+  double? couponDiscountAmount;
+  String? couponDiscountTitle;
+  String? paymentStatus;
+  String? orderStatus;
+  String? activeOrderStatus;
+  bool isRepeatParent = false;
+  int? childOrdersCount;
+  double? totalTaxAmount;
+  String? paymentMethod;
+  String? couponCode;
+  String? orderNote;
+  String? orderType;
+  String? createdAt;
+  String? updatedAt;
+  double? deliveryCharge;
+  String? scheduleAt;
+  String? otp;
+  String? pending;
+  String? accepted;
+  String? confirmed;
+  String? processing;
+  String? handover;
+  String? pickedUp;
+  String? delivered;
+  String? canceled;
+  String? refundRequested;
+  String? refunded;
+  int? scheduled;
+  double? storeDiscountAmount;
+  String? failed;
+  int? detailsCount;
+  List<String?>? orderAttachmentFullUrl;
+  String? chargePayer;
+  String? moduleType;
+  DeliveryMan? deliveryMan;
+  Store? store;
+  AddressModel? deliveryAddress;
+  AddressModel? receiverDetails;
+  ParcelCategoryModel? parcelCategory;
+
+  /// The weight band and size class the parcel was priced against. Both are
+  /// null whenever the zone does not price by that tier — see
+  /// [OrderParcelMeasurement].
+  OrderParcelMeasurement? parcelWeight;
+  OrderParcelMeasurement? parcelDimension;
+  double? dmTips;
+  String? refundCancellationNote;
+  String? refundCustomerNote;
+  Refund? refund;
+  bool? prescriptionOrder;
+  bool? taxStatus;
+  String? cancellationReason;
+  int? processingTime;
+  /// Estimated delivery window from the API. Null whenever the platform has no
+  /// promise to make — see [OrderEta].
+  OrderEta? eta;
+  bool? cutlery;
+  bool? isStoreReviewed;
+  bool? isDmReviewed;
+  String? unavailableItemNote;
+  String? deliveryInstruction;
+  double? taxPercentage;
+  double? additionalCharge;
+  double? partiallyPaidAmount;
+  List<Payments>? payments;
+  List<String>? orderProofFullUrl;
+  OfflinePayment? offlinePayment;
+  double? flashAdminDiscountAmount;
+  double? flashStoreDiscountAmount;
+  double? extraPackagingAmount;
+  double? referrerBonusAmount;
+  ParcelCancellation? parcelCancellation;
+  double? bringChangeAmount;
+  String? cancellationNote;
+  List<Reviews>? reviews;
+  String? deliveryType;
+  double? deliveryTypeCharge;
+  List<String>? itemNames;
+  bool? canReorder;
+  ProBenefitType? benefitType;
+  double? deliveryFeeReductionAmount;
+  ProOfferType? deliveryOfferType;
+  double? proDiscount;
+  List<ItemsPreview>? itemsPreview;
+  int ? moduleId;
+  int? itemCount;
+  bool? isBogo;
+
+  OrderModel({
+    this.id,
+    this.userId,
+    this.orderAmount,
+    this.couponDiscountAmount,
+    this.couponDiscountTitle,
+    this.paymentStatus,
+    this.orderStatus,
+    this.totalTaxAmount,
+    this.paymentMethod,
+    this.couponCode,
+    this.orderNote,
+    this.orderType,
+    this.createdAt,
+    this.updatedAt,
+    this.deliveryCharge,
+    this.scheduleAt,
+    this.otp,
+    this.pending,
+    this.accepted,
+    this.confirmed,
+    this.processing,
+    this.handover,
+    this.pickedUp,
+    this.delivered,
+    this.canceled,
+    this.refundRequested,
+    this.refunded,
+    this.scheduled,
+    this.storeDiscountAmount,
+    this.failed,
+    this.detailsCount,
+    this.chargePayer,
+    this.moduleType,
+    this.deliveryMan,
+    this.deliveryAddress,
+    this.receiverDetails,
+    this.parcelCategory,
+    this.parcelWeight,
+    this.parcelDimension,
+    this.store,
+    this.orderAttachmentFullUrl,
+    this.dmTips,
+    this.refundCancellationNote,
+    this.refundCustomerNote,
+    this.refund,
+    this.prescriptionOrder,
+    this.taxStatus,
+    this.cancellationReason,
+    this.processingTime,
+    this.eta,
+    this.cutlery,
+    this.isStoreReviewed,
+    this.isDmReviewed,
+    this.unavailableItemNote,
+    this.deliveryInstruction,
+    this.taxPercentage,
+    this.additionalCharge,
+    this.partiallyPaidAmount,
+    this.payments,
+    this.orderProofFullUrl,
+    this.offlinePayment,
+    this.flashAdminDiscountAmount,
+    this.flashStoreDiscountAmount,
+    this.extraPackagingAmount,
+    this.referrerBonusAmount,
+    this.parcelCancellation,
+    this.bringChangeAmount,
+    this.cancellationNote,
+    this.reviews,
+    this.deliveryType,
+    this.deliveryTypeCharge,
+    this.itemNames,
+    this.canReorder,
+    this.benefitType,
+    this.deliveryFeeReductionAmount,
+    this.deliveryOfferType,
+    this.proDiscount,
+    this.itemsPreview,
+    this.itemCount,
+    this.moduleId,
+    this.isBogo,
+  });
+
+  OrderModel.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    userId = json['user_id'];
+    orderAmount = JsonReader.toDouble(json['order_amount']);
+    couponDiscountAmount = JsonReader.toDouble(json['coupon_discount_amount']);
+    couponDiscountTitle = json['coupon_discount_title'];
+    paymentStatus = json['payment_status'];
+    orderStatus = json['order_status'];
+    activeOrderStatus = json['active_order_status'];
+    isRepeatParent = json['is_repeat_parent'] == true || json['is_repeat_parent'] == 1;
+    childOrdersCount = JsonReader.toInt(json['child_orders_count']);
+    totalTaxAmount = JsonReader.toDouble(json['total_tax_amount']);
+    paymentMethod = json['payment_method'];
+    couponCode = json['coupon_code'];
+    orderNote = json['order_note'];
+    orderType = json['order_type'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    deliveryCharge = JsonReader.toDouble(json['delivery_charge']);
+    scheduleAt = json['schedule_at'];
+    otp = json['otp'];
+    pending = json['pending'];
+    accepted = json['accepted'];
+    confirmed = json['confirmed'];
+    processing = json['processing'];
+    handover = json['handover'];
+    pickedUp = json['picked_up'];
+    delivered = json['delivered'];
+    canceled = json['canceled'];
+    refundRequested = json['refund_requested'];
+    refunded = json['refunded'];
+    scheduled = json['scheduled'];
+    storeDiscountAmount = JsonReader.toDouble(json['store_discount_amount']);
+    failed = json['failed'];
+    detailsCount = json['details_count'];
+    if (json['order_attachment_full_url'] != null) {
+      orderAttachmentFullUrl = [];
+      json['order_attachment_full_url'].forEach((v) {
+        orderAttachmentFullUrl!.add(v);
+      });
+    }
+    chargePayer = json['charge_payer'];
+    moduleType = json['module_type'];
+    deliveryMan = json['delivery_man'] != null ? DeliveryMan.fromJson(json['delivery_man']) : null;
+    store = json['store'] != null ? Store.fromJson(json['store']) : null;
+    deliveryAddress = json['delivery_address'] != null ? AddressModel.fromJson(json['delivery_address']) : null;
+    receiverDetails = json['receiver_details'] != null ? AddressModel.fromJson(json['receiver_details']) : null;
+    parcelCategory = json['parcel_category'] != null ? ParcelCategoryModel.fromJson(json['parcel_category']) : null;
+    parcelWeight = OrderParcelMeasurement.weightFrom(json['weight']);
+    parcelDimension = OrderParcelMeasurement.dimensionFrom(json['dimension']);
+    dmTips = JsonReader.toDouble(json['dm_tips']);
+    refundCancellationNote = json['refund_cancellation_note'];
+    refundCustomerNote = json['refund_customer_note'];
+    refund = json['refund'] != null ? Refund.fromJson(json['refund']) : null;
+    prescriptionOrder = json['prescription_order'];
+    taxStatus = json['tax_status'] == 'included' ? true : false;
+    cancellationReason = json['cancellation_reason'];
+    processingTime = json['processing_time'];
+    eta = json['eta'] is Map<String, dynamic> ? OrderEta.fromJson(json['eta'] as Map<String, dynamic>) : null;
+    cutlery = json['cutlery'];
+    isStoreReviewed = json['is_store_reviewed'] == null ? null : json['is_store_reviewed'] == true || json['is_store_reviewed'] == 1;
+    isDmReviewed = json['is_dm_reviewed'] == null ? null : json['is_dm_reviewed'] == true || json['is_dm_reviewed'] == 1;
+    unavailableItemNote = json['unavailable_item_note'];
+    deliveryInstruction = json['delivery_instruction'];
+    taxPercentage = json['tax_percentage']?.toDouble();
+    additionalCharge = json['additional_charge']?.toDouble() ?? 0;
+    if(json['partially_paid_amount'] != null){
+      partiallyPaidAmount = double.parse(json['partially_paid_amount'].toString());
+    }
+    if (json['payments'] != null) {
+      payments = <Payments>[];
+      json['payments'].forEach((v) {
+        payments!.add(Payments.fromJson(v));
+      });
+    }
+    if(json['order_proof_full_url'] != null){
+      orderProofFullUrl = [];
+      json['order_proof_full_url'].forEach((v) {
+        if(v != null) {
+          orderProofFullUrl!.add(v.toString());
+        }
+      });
+    }
+    offlinePayment = json['offline_payment'] != null ? OfflinePayment.fromJson(json['offline_payment']) : null;
+    flashAdminDiscountAmount = json['flash_admin_discount_amount']?.toDouble();
+    flashStoreDiscountAmount = json['flash_store_discount_amount']?.toDouble();
+    extraPackagingAmount = json['extra_packaging_amount']?.toDouble();
+    referrerBonusAmount = json['ref_bonus_amount']?.toDouble();
+    parcelCancellation = json['parcel_cancellation'] != null ? ParcelCancellation.fromJson(json['parcel_cancellation']) : null;
+    bringChangeAmount = json['bring_change_amount']?.toDouble();
+    cancellationNote = json['cancellation_note'];
+    if (json['reviews'] != null) {
+      reviews = <Reviews>[];
+      json['reviews'].forEach((v) {
+        reviews!.add(Reviews.fromJson(v));
+      });
+    }
+    deliveryType = json['delivery_type'];
+    deliveryTypeCharge = json['delivery_type_charge']?.toDouble();
+    if (json['items_preview'] is List) {
+      itemNames = (json['items_preview'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map((e) => e['name']?.toString() ?? '')
+          .where((String name) => name.trim().isNotEmpty)
+          .toList();
+    }
+    canReorder = json['can_reorder'] == true || json['can_reorder'] == 1;
+    benefitType = ProBenefitType.fromString(json['benefit_type']);
+    deliveryFeeReductionAmount = json['delivery_fee_reduction_amount']?.toDouble();
+    deliveryOfferType = ProOfferType.fromString(json['delivery_offer_type']);
+    proDiscount = json['pro_discount']?.toDouble();
+    if (json['items_preview'] != null) {
+      itemsPreview = <ItemsPreview>[];
+      json['items_preview'].forEach((v) {
+        itemsPreview!.add(ItemsPreview.fromJson(v));
+      });
+    }
+    itemCount = json['item_count'];
+    moduleId = json['module_id'];
+    isBogo = json['is_bogo'] != null ? TypeConverterHelper.getBool(json['is_bogo']) : null;
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['user_id'] = userId;
+    data['order_amount'] = orderAmount;
+    data['coupon_discount_amount'] = couponDiscountAmount;
+    data['coupon_discount_title'] = couponDiscountTitle;
+    data['payment_status'] = paymentStatus;
+    data['order_status'] = orderStatus;
+    data['total_tax_amount'] = totalTaxAmount;
+    data['payment_method'] = paymentMethod;
+    data['coupon_code'] = couponCode;
+    data['order_note'] = orderNote;
+    data['order_type'] = orderType;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    data['delivery_charge'] = deliveryCharge;
+    data['schedule_at'] = scheduleAt;
+    data['otp'] = otp;
+    data['pending'] = pending;
+    data['accepted'] = accepted;
+    data['confirmed'] = confirmed;
+    data['processing'] = processing;
+    data['handover'] = handover;
+    data['picked_up'] = pickedUp;
+    data['delivered'] = delivered;
+    data['canceled'] = canceled;
+    data['refund_requested'] = refundRequested;
+    data['refunded'] = refunded;
+    data['scheduled'] = scheduled;
+    data['store_discount_amount'] = storeDiscountAmount;
+    data['failed'] = failed;
+    data['order_attachment_full_url'] = orderAttachmentFullUrl;
+    data['charge_payer'] = chargePayer;
+    data['module_type'] = moduleType;
+    data['details_count'] = detailsCount;
+    if (deliveryMan != null) {
+      data['delivery_man'] = deliveryMan!.toJson();
+    }
+    if (store != null) {
+      data['store'] = store!.toJson();
+    }
+    if (deliveryAddress != null) {
+      data['delivery_address'] = deliveryAddress!.toJson();
+    }
+    if (receiverDetails != null) {
+      data['receiver_details'] = receiverDetails!.toJson();
+    }
+    if (parcelCategory != null) {
+      data['parcel_category'] = parcelCategory!.toJson();
+    }
+    if (parcelWeight != null) {
+      data['weight'] = parcelWeight!.toJson();
+    }
+    if (parcelDimension != null) {
+      data['dimension'] = parcelDimension!.toJson();
+    }
+    data['dm_tips'] = dmTips;
+    data['refund_cancellation_note'] = refundCancellationNote;
+    data['refund_customer_note'] = refundCustomerNote;
+    if (deliveryAddress != null) {
+      data['refund'] = refund!.toJson();
+    }
+    data['prescription_order'] = prescriptionOrder;
+    data['processing_time'] = processingTime;
+    if (eta != null) {
+      data['eta'] = eta!.toJson();
+    }
+    data['cutlery'] = cutlery;
+    data['is_store_reviewed'] = isStoreReviewed;
+    data['is_dm_reviewed'] = isDmReviewed;
+    data['unavailable_item_note'] = unavailableItemNote;
+    data['delivery_instruction'] = deliveryInstruction;
+    data['additional_charge'] = additionalCharge;
+    data['partially_paid_amount'] = partiallyPaidAmount;
+    if (payments != null) {
+      data['payments'] = payments!.map((v) => v.toJson()).toList();
+    }
+    data['order_proof_full_url'] = orderProofFullUrl;
+    if (offlinePayment != null) {
+      data['offline_payment'] = offlinePayment!.toJson();
+    }
+    data['offline_payment'] = offlinePayment;
+    data['flash_admin_discount_amount'] = flashAdminDiscountAmount;
+    data['flash_store_discount_amount'] = flashStoreDiscountAmount;
+    data['extra_packaging_amount'] = extraPackagingAmount;
+    data['ref_bonus_amount'] = referrerBonusAmount;
+    if (parcelCancellation != null) {
+      data['parcel_cancellation'] = parcelCancellation!.toJson();
+    }
+    data['bring_change_amount'] = bringChangeAmount;
+    data['cancellation_note'] = cancellationNote;
+    if (reviews != null) {
+      data['reviews'] = reviews!.map((v) => v.toJson()).toList();
+    }
+    data['delivery_type'] = deliveryType;
+    data['delivery_type_charge'] = deliveryTypeCharge;
+    data['can_reorder'] = canReorder;
+    data['benefit_type'] = benefitType?.name == 'deliveryFee' ? 'delivery_fee' : benefitType?.name;
+    data['delivery_fee_reduction_amount'] = deliveryFeeReductionAmount;
+    data['delivery_offer_type'] = deliveryOfferType?.toJson();
+    data['pro_discount'] = proDiscount;
+    if (itemsPreview != null) {
+      data['items_preview'] = itemsPreview!.map((v) => v.toJson()).toList();
+    }
+    data['module_id'] = moduleId;
+    data['item_count'] = itemCount;
+    data['is_bogo'] = isBogo;
+    return data;
+  }
+}
+
+
+/// The estimated delivery window the API attaches to an order.
+///
+/// The platform only produces one where an admin configured an ETA for the
+/// order's (zone, module) pair, and only for an unfinished `delivery` order — so
+/// `null` is a normal answer, not an error, and the UI must render nothing at
+/// all rather than a placeholder time.
+///
+/// Display [text], never [min]/[max]: those are **always minutes**, while [text]
+/// is the scaled, ready-to-print label (`"25 - 40 min"`, `"2 - 3 hr"`,
+/// `"3 - 5 days"`), and becomes `"Any minute now"` with no numbers once
+/// [overdue].
+class OrderEta {
+  /// Near end of the window, always in minutes.
+  int? min;
+  /// Far end of the window, always in minutes.
+  int? max;
+  String? unit;
+  /// Ready-to-print, already scaled to the right unit.
+  String? text;
+  /// The whole window has passed. Additive — style the row from this rather than
+  /// comparing [toAt] against the clock.
+  bool? overdue;
+  String? from;
+  String? to;
+  /// Clock range, e.g. `04:37 PM - 04:52 PM`; one time when both ends match.
+  String? window;
+  /// ISO 8601 with offset — use these for arithmetic, not [from] / [to].
+  String? fromAt;
+  String? toAt;
+  String? timezone;
+  /// `before_processing` while a buffer stands in for the store's own prep time,
+  /// `processing` once the store has reported one.
+  String? stage;
+
+  OrderEta({this.min, this.max, this.unit, this.text, this.overdue, this.from, this.to,
+    this.window, this.fromAt, this.toAt, this.timezone, this.stage,
+  });
+
+  OrderEta.fromJson(Map<String, dynamic> json) {
+    min = JsonReader.toInt(json['min']);
+    max = JsonReader.toInt(json['max']);
+    unit = json['unit']?.toString();
+    text = json['text']?.toString();
+    overdue = json['overdue'] is bool ? json['overdue'] as bool : json['overdue'] == 1;
+    from = json['from']?.toString();
+    to = json['to']?.toString();
+    window = json['window']?.toString();
+    fromAt = json['from_at']?.toString();
+    toAt = json['to_at']?.toString();
+    timezone = json['timezone']?.toString();
+    stage = json['stage']?.toString();
+  }
+
+  /// True when there is actually something to show. The API can send the object
+  /// with an empty label, and an empty row is worse than none.
+  bool get hasWindow => (text?.trim().isNotEmpty ?? false) || (window?.trim().isNotEmpty ?? false);
+
+  /// The local calendar day [window] falls on, or null when the API sent no
+  /// timestamp to derive one from.
+  ///
+  /// Read from [fromAt] / [toAt], never from [window] — that carries clock times
+  /// only, which is exactly why a scheduled order's headline needed a date
+  /// beside it. Both are ISO 8601 **with offset**, so they go through
+  /// `apiStringToDateOrNull` (a `tryParse`) rather than
+  /// `DateConverter.isoStringToLocalDate`, whose fixed `yyyy-MM-ddTHH:mm:ss.SSS`
+  /// pattern an offset does not match.
+  ///
+  /// `.toLocal()` matters: a timestamp carrying `+06:00` or `Z` parses to a UTC
+  /// instant, and comparing that against the device's calendar day would name
+  /// the wrong day either side of midnight.
+  DateTime? get windowDate {
+    final DateTime? parsed = DateConverter.apiStringToDateOrNull(fromAt)
+        ?? DateConverter.apiStringToDateOrNull(toAt);
+    return parsed?.toLocal();
+  }
+
+  DateTime? get windowEndDate => DateConverter.apiStringToDateOrNull(toAt)?.toLocal();
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'min': min, 'max': max, 'unit': unit, 'text': text, 'overdue': overdue,
+    'from': from, 'to': to, 'window': window, 'from_at': fromAt, 'to_at': toAt,
+    'timezone': timezone, 'stage': stage,
+  };
+}
+
+class DeliveryMan {
+  int? id;
+  String? fName;
+  String? lName;
+  String? phone;
+  String? email;
+  String? imageFullUrl;
+  int? zoneId;
+  int? active;
+  int? available;
+  double? avgRating;
+  int? ratingCount;
+  String? lat;
+  String? lng;
+  String? location;
+
+  DeliveryMan({
+    this.id,
+    this.fName,
+    this.lName,
+    this.phone,
+    this.email,
+    this.imageFullUrl,
+    this.zoneId,
+    this.active,
+    this.available,
+    this.avgRating,
+    this.ratingCount,
+    this.lat,
+    this.lng,
+    this.location,
+  });
+
+  DeliveryMan.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    fName = json['f_name'];
+    lName = json['l_name'];
+    phone = json['phone'];
+    email = json['email'];
+    imageFullUrl = json['image_full_url'];
+    zoneId = json['zone_id'];
+    active = json['active'];
+    available = json['available'];
+    avgRating = JsonReader.toDouble(json['avg_rating']);
+    ratingCount = json['rating_count'];
+    lat = json['lat'];
+    lng = json['lng'];
+    location = json['location'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['f_name'] = fName;
+    data['l_name'] = lName;
+    data['phone'] = phone;
+    data['email'] = email;
+    data['image_full_url'] = imageFullUrl;
+    data['zone_id'] = zoneId;
+    data['active'] = active;
+    data['available'] = available;
+    data['avg_rating'] = avgRating;
+    data['rating_count'] = ratingCount;
+    data['lat'] = lat;
+    data['lng'] = lng;
+    data['location'] = location;
+    return data;
+  }
+}
+
+class Payments {
+  int? id;
+  int? orderId;
+  double? amount;
+  String? paymentStatus;
+  String? paymentMethod;
+  String? createdAt;
+  String? updatedAt;
+
+  Payments({
+    this.id,
+    this.orderId,
+    this.amount,
+    this.paymentStatus,
+    this.paymentMethod,
+    this.createdAt,
+    this.updatedAt,
+  });
+
+  Payments.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    orderId = json['order_id'];
+    amount = json['amount']?.toDouble();
+    paymentStatus = json['payment_status'];
+    paymentMethod = json['payment_method'];
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['order_id'] = orderId;
+    data['amount'] = amount;
+    data['payment_status'] = paymentStatus;
+    data['payment_method'] = paymentMethod;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    return data;
+  }
+}
+
+class OfflinePayment {
+  List<Input>? input;
+  Data? data;
+  List<MethodFields>? methodFields;
+
+  OfflinePayment({this.input, this.data, this.methodFields});
+
+  OfflinePayment.fromJson(Map<String, dynamic> json) {
+    if (json['input'] != null) {
+      input = <Input>[];
+      json['input'].forEach((v) {
+        input!.add(Input.fromJson(v));
+      });
+    }
+    data = json['data'] != null ? Data.fromJson(json['data']) : null;
+    if (json['method_fields'] != null) {
+      methodFields = <MethodFields>[];
+      json['method_fields'].forEach((v) {
+        methodFields!.add(MethodFields.fromJson(v));
+      });
+    }
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    if (input != null) {
+      data['input'] = input!.map((v) => v.toJson()).toList();
+    }
+    if (this.data != null) {
+      data['data'] = this.data!.toJson();
+    }
+    if (methodFields != null) {
+      data['method_fields'] = input!.map((v) => v.toJson()).toList();
+    }
+    return data;
+  }
+}
+
+class Input {
+  String? userInput;
+  String? userData;
+
+  Input({this.userInput, this.userData});
+
+  Input.fromJson(Map<String, dynamic> json) {
+    userInput = json['user_input'];
+    userData = json['user_data'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['user_input'] = userInput;
+    data['user_data'] = userData;
+    return data;
+  }
+}
+
+class Data {
+  String? status;
+  String? methodId;
+  String? methodName;
+  String? customerNote;
+  String? adminNote;
+
+  Data({this.status, this.methodId, this.methodName, this.customerNote, this.adminNote});
+
+  Data.fromJson(Map<String, dynamic> json) {
+    status = json['status'];
+    methodId = json['method_id'].toString();
+    methodName = json['method_name'];
+    customerNote = json['customer_note'];
+    adminNote = json['admin_note'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['status'] = status;
+    data['method_id'] = methodId;
+    data['method_name'] = methodName;
+    data['customer_note'] = customerNote;
+    return data;
+  }
+}
+
+class MethodFields {
+  String? inputName;
+  String? inputData;
+
+  MethodFields({this.inputName, this.inputData});
+
+  MethodFields.fromJson(Map<String, dynamic> json) {
+    inputName = json['input_name'];
+    inputData = json['input_data'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['input_name'] = inputName;
+    data['input_data'] = inputData;
+    return data;
+  }
+}
+
+class ParcelCancellation {
+  int? id;
+  int? orderId;
+  List<String>? reason;
+  String? cancelBy;
+  String? note;
+  int? returnOtp;
+  double? returnFee;
+  String? returnFeePaymentStatus;
+  String? returnDate;
+  double? dmPenaltyFee;
+  String? createdAt;
+  String? updatedAt;
+  int? beforePickup;
+
+  ParcelCancellation({
+    this.id,
+    this.orderId,
+    this.reason,
+    this.cancelBy,
+    this.note,
+    this.returnOtp,
+    this.returnFee,
+    this.returnFeePaymentStatus,
+    this.returnDate,
+    this.dmPenaltyFee,
+    this.createdAt,
+    this.updatedAt,
+    this.beforePickup,
+  });
+
+  ParcelCancellation.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    orderId = json['order_id'];
+    reason = json['reason'] != null ? (json['reason'] is List
+    ? List<String>.from(json['reason'])
+    : json['reason'].toString().replaceAll('[', '').replaceAll(']', '').split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList())
+    : null;
+    cancelBy = json['cancel_by'];
+    note = json['note'];
+    returnOtp = json['return_otp'];
+    returnFee = json['return_fee'] != null ? double.tryParse(json['return_fee'].toString()) : null;
+    returnFeePaymentStatus = json['return_fee_payment_status'];
+    returnDate = json['return_date'];
+    dmPenaltyFee = json['dm_penalty_fee'] != null ? double.tryParse(json['dm_penalty_fee'].toString()) : null;
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    beforePickup = json['before_pickup'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['order_id'] = orderId;
+    data['reason'] = reason;
+    data['cancel_by'] = cancelBy;
+    data['note'] = note;
+    data['return_otp'] = returnOtp;
+    data['return_fee'] = returnFee;
+    data['return_fee_payment_status'] = returnFeePaymentStatus;
+    data['return_date'] = returnDate;
+    data['dm_penalty_fee'] = dmPenaltyFee;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    data['before_pickup'] = beforePickup;
+    return data;
+  }
+}
+
+class Reviews {
+  int? id;
+  int? itemId;
+  int? userId;
+  String? comment;
+  String? attachment;
+  int? rating;
+  int? orderId;
+  String? createdAt;
+  String? updatedAt;
+  int? status;
+  int? moduleId;
+  String? reviewId;
+
+  Reviews({
+    this.id,
+    this.itemId,
+    this.userId,
+    this.comment,
+    this.attachment,
+    this.rating,
+    this.orderId,
+    this.createdAt,
+    this.updatedAt,
+    this.status,
+    this.moduleId,
+    this.reviewId,
+  });
+
+  Reviews.fromJson(Map<String, dynamic> json) {
+    id = JsonReader.toInt(json['id']);
+    itemId = JsonReader.toInt(json['item_id']);
+    userId = JsonReader.toInt(json['user_id']);
+    comment = json['comment'];
+    attachment = json['attachment'];
+    // `rating` arrives as a whole number one order and a double the next, and every
+    // one of these fields is assigned straight into a typed field — so a single
+    // mismatch throws out of the loop above and takes the whole order with it, which
+    // is how a rated order stopped opening at all.
+    rating = JsonReader.toInt(json['rating']);
+    orderId = JsonReader.toInt(json['order_id']);
+    createdAt = json['created_at'];
+    updatedAt = json['updated_at'];
+    status = JsonReader.toInt(json['status']);
+    moduleId = JsonReader.toInt(json['module_id']);
+    reviewId = JsonReader.toStr(json['review_id']);
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['item_id'] = itemId;
+    data['user_id'] = userId;
+    data['comment'] = comment;
+    data['attachment'] = attachment;
+    data['rating'] = rating;
+    data['order_id'] = orderId;
+    data['created_at'] = createdAt;
+    data['updated_at'] = updatedAt;
+    data['status'] = status;
+    data['module_id'] = moduleId;
+    data['review_id'] = reviewId;
+    return data;
+  }
+}
+
+class ItemsPreview {
+  int? id;
+  String? name;
+  String? imageFullUrl;
+  int? quantity;
+
+  ItemsPreview({this.id, this.name, this.imageFullUrl, this.quantity});
+
+  ItemsPreview.fromJson(Map<String, dynamic> json) {
+    id = json['id'];
+    name = json['name'];
+    imageFullUrl = json['image_full_url'];
+    quantity = json['quantity'];
+  }
+
+  Map<String, dynamic> toJson() {
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['name'] = name;
+    data['image_full_url'] = imageFullUrl;
+    data['quantity'] = quantity;
+    return data;
+  }
+}
+
+// SUMMARY
+// Order data from the API: amounts, status, store, delivery address, delivery man, whether the store and delivery man were reviewed, payments and reviews, plus a repeat
+// series parent's child count and current order status.

@@ -1,0 +1,114 @@
+import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:sixam_mart/api/api_client.dart';
+import 'package:sixam_mart/features/chat/domain/models/conversation_model.dart';
+import 'package:sixam_mart/features/chat/domain/repositories/chat_repository_interface.dart';
+import 'package:sixam_mart/features/chat/domain/services/chat_service_interface.dart';
+import 'package:sixam_mart/features/chat/enums/user_type_enum.dart';
+
+class ChatService implements ChatServiceInterface {
+  final ChatRepositoryInterface chatRepositoryInterface;
+  ChatService({required this.chatRepositoryInterface});
+
+  @override
+  Future<ConversationsModel?> getConversationList(int offset, String type) async {
+    return await chatRepositoryInterface.getList(offset: offset, conversationList: true, type: type);
+  }
+
+  @override
+  Future<ConversationsModel?> searchConversationList(String name) async {
+    return await chatRepositoryInterface.getList(searchConversationalList: true, name: name);
+  }
+
+  @override
+  Future<Response> getMessages(int offset, int? userID, String userType, int? conversationID, {int? storeId}) async {
+    return await chatRepositoryInterface.getMessages(offset, userID, userType, conversationID, storeId: storeId);
+  }
+
+  @override
+  Future<Response> sendMessage(String message, String orderId, List<MultipartBody> images, int? userID, String userType, int? conversationID, {int? storeId}) async {
+    return await chatRepositoryInterface.sendMessage(message, orderId, images, userID, userType, conversationID, storeId: storeId);
+  }
+
+  @override
+  /// The conversations whose counterpart is [type] — `vendor`, `delivery_man` or
+  /// `admin`.
+  ///
+  /// `message/list?type=` filters server-side, but not every call supplies a type: a
+  /// message notification refreshes with none, and `message/search-list` has no type
+  /// parameter at all. Both answer with every type at once, which is how an admin or a
+  /// delivery man ended up listed under the vendor tab. Filtering at the point of
+  /// display keeps each tab to its own kind whatever the response contained.
+  @override
+  List<Conversation?> conversationsOfType(List<Conversation?>? conversations, String type) {
+    if(conversations == null) {
+      return <Conversation?>[];
+    }
+    return conversations.where((Conversation? conversation) {
+      if(conversation == null) {
+        return false;
+      }
+      return _counterpartTypeOf(conversation) == type;
+    }).toList();
+  }
+
+  /// The party the customer is talking to. The customer can be on either side of a
+  /// conversation, so the counterpart is whichever side is not them.
+  static String? _counterpartTypeOf(Conversation conversation) {
+    final bool customerIsSender = conversation.senderType == UserType.user.name
+        || conversation.senderType == UserType.customer.name;
+    return customerIsSender ? conversation.receiverType : conversation.senderType;
+  }
+
+  @override
+  int setIndex(List<Conversation?>? conversations) {
+    int index0 = -1;
+    for(int index = 0; index<conversations!.length; index++) {
+      // The second branch used to repeat the `receiverType` test verbatim, so an
+      // admin conversation the customer did not open was never found.
+      if(conversations[index]!.receiverType == UserType.admin.name
+          || conversations[index]!.senderType == UserType.admin.name) {
+        index0 = index;
+        break;
+      }
+    }
+    return index0;
+  }
+
+  @override
+  bool checkSender(List<Conversation?>? conversations) {
+    bool sender = false;
+    for(int index = 0; index<conversations!.length; index++) {
+      if(conversations[index]!.receiverType == UserType.admin.name) {
+        sender = false;
+        break;
+      }else if(conversations[index]!.receiverType == UserType.admin.name) {
+        sender = true;
+        break;
+      }
+    }
+    return sender;
+  }
+
+  @override
+  int findOutConversationUnreadIndex(List<Conversation?>? conversations, int? conversationID) {
+    int index0 = -1;
+    for(int index = 0; index<conversations!.length; index++) {
+      if(conversationID == conversations[index]!.id) {
+        index0 = index;
+        break;
+      }
+    }
+    return index0;
+  }
+
+  @override
+  List<MultipartBody> processMultipartBody(List<XFile> chatImage) {
+    List<MultipartBody> multipartImages = [];
+    for (var image in chatImage) {
+      multipartImages.add(MultipartBody('image[]', image));
+    }
+    return multipartImages;
+  }
+
+}

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Banner Demo</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --line: #262d38;
+    --text: #e6edf3; --muted: #8b949e; --accent: #4493f8;
+    --bad: #f85149; --good: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 16px 64px;
+    background: var(--bg); color: var(--text);
+    font: 14px/1.5 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0 0 4px; text-align: center; }
+  .sub { color: var(--muted); text-align: center; margin: 0 0 24px; }
+
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+    margin-bottom: 8px;
+  }
+  .seg { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button {
+    appearance: none; border: 0; background: transparent; color: var(--muted);
+    padding: 7px 14px; border-radius: 7px; font: inherit; cursor: pointer;
+  }
+  .seg button[aria-pressed="true"] { background: #21262d; color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
+  .seg button[aria-pressed="true"][data-mode="cover"] { color: var(--bad); }
+  .seg button[aria-pressed="true"][data-mode="contain"] { color: var(--good); }
+  .check { display: flex; align-items: center; gap: 7px; color: var(--muted); background: var(--panel);
+           border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; cursor: pointer; }
+
+  .readout {
+    text-align: center; color: var(--muted); font-variant-numeric: tabular-nums;
+    margin: 18px auto 20px; max-width: 680px; min-height: 22px;
+  }
+  .readout b { color: var(--text); font-weight: 600; }
+  .readout .loss { color: var(--bad); font-weight: 600; }
+  .readout .safe { color: var(--good); font-weight: 600; }
+
+  .stage { display: flex; justify-content: center; }
+  .frame-scale { transform-origin: top center; }
+  .frame {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 22px;
+    padding: 14px 0 20px; position: relative;
+  }
+  .frame::before {
+    content: attr(data-label); position: absolute; top: -26px; left: 0; right: 0;
+    text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .04em;
+  }
+
+  .banner {
+    position: relative; overflow: hidden; isolation: isolate;
+    aspect-ratio: var(--ratio); border-radius: var(--radius);
+    margin-inline: var(--gutter); max-width: var(--maxw); background: #000;
+  }
+  .banner.center { margin-inline: auto; }
+  .track { display: flex; height: 100%; transition: transform 340ms cubic-bezier(.22,.61,.36,1); }
+  .slide { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; }
+  .slide img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .ambient { object-fit: cover; filter: blur(32px) brightness(.8); transform: scale(1.4); }
+  .art { object-fit: contain; }
+  .banner[data-mode="cover"] .ambient { display: none; }
+  .banner[data-mode="cover"] .art { object-fit: cover; }
+
+  .arrow {
+    position: absolute; top: 50%; translate: 0 -50%; z-index: 2;
+    width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+    background: rgba(0,0,0,.45); color: #fff; font-size: 18px; line-height: 40px;
+    opacity: 0; transition: opacity 160ms;
+  }
+  .banner:hover .arrow { opacity: 1; }
+  .arrow.prev { left: 10px; } .arrow.next { right: 10px; }
+  .frame[data-view="phone"] .arrow { display: none; }
+
+  .dots { display: flex; gap: 6px; justify-content: center; margin-top: 14px; }
+  .dots button {
+    width: 6px; height: 6px; border-radius: 99px; border: 0; padding: 0;
+    background: #3d444d; cursor: pointer; transition: width 200ms, background 200ms;
+  }
+  .dots button[aria-current="true"] { width: 18px; background: var(--accent); }
+
+  .legend { max-width: 680px; margin: 34px auto 0; color: var(--muted); }
+  .legend li { margin-bottom: 6px; }
+  .legend code { color: var(--text); background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Home banner — no-crop demo</h1>
+<p class="sub">Flip between the broken fill and the no-crop fill, and watch the striped edges.</p>
+
+<div class="controls">
+  <div class="seg" id="views">
+    <button data-view="phone" aria-pressed="true">Phone · 390</button>
+    <button data-view="tablet" aria-pressed="false">Tablet · 834</button>
+    <button data-view="desktop" aria-pressed="false">Desktop · 1440</button>
+  </div>
+  <div class="seg" id="modes">
+    <button data-mode="cover" aria-pressed="false">cover — crops</button>
+    <button data-mode="contain" aria-pressed="true">contain + ambient</button>
+  </div>
+  <label class="check"><input type="checkbox" id="zone"> show safe zone</label>
+</div>
+
+<p class="readout" id="readout"></p>
+
+<div class="stage">
+  <div class="frame-scale" id="scale">
+    <div class="frame" id="frame" data-view="phone" data-label="PHONE — 390 px">
+      <div class="banner" id="banner" data-mode="contain">
+        <button class="arrow prev" aria-label="Previous banner">‹</button>
+        <div class="track" id="track"></div>
+        <button class="arrow next" aria-label="Next banner">›</button>
+      </div>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+</div>
+
+<ul class="legend">
+  <li><b>Striped bars</b> are the artwork's bleed zone — the outer 10% each side. In <code>cover</code> mode they are the first thing destroyed.</li>
+  <li><b>Safe zone</b> (dashed) is the centre 80% × 84% where all meaning lives.</li>
+  <li>Every sample image is <b>2 : 1</b>, so the tablet and desktop containers are wider than the artwork — exactly the situation that eats the sides in production.</li>
+  <li>The demo sets its ratio, radius and gutter from the view buttons. Real code drives the same values from breakpoints.</li>
+</ul>
+
+<script>
+const VIEWS = {
+  phone:   { w: 390,  label: 'PHONE — 390 px',   ratio: '2 / 1',   ratioN: 2.0, radius: 12, gutter: 16, maxw: 'none'    },
+  tablet:  { w: 834,  label: 'TABLET — 834 px',  ratio: '2.5 / 1', ratioN: 2.5, radius: 16, gutter: 24, maxw: 'none'    },
+  desktop: { w: 1440, label: 'DESKTOP — 1440 px', ratio: '3 / 1',  ratioN: 3.0, radius: 20, gutter: 32, maxw: '1440px' },
+};
+
+const SLIDES = [
+  { c1: '#FF6B35', c2: '#F7931E', kicker: 'FLAT 50% OFF', title: 'Fresh Groceries' },
+  { c1: '#5B5BD6', c2: '#8E4EC6', kicker: 'FREE DELIVERY', title: 'Your First Order' },
+  { c1: '#0EA5A5', c2: '#0E7490', kicker: 'UNDER 30 MIN', title: 'Pharmacy Runs' },
+  { c1: '#DB2777', c2: '#9D174D', kicker: 'WEEKEND ONLY', title: 'Late Night Food' },
+];
+
+const W = 1200, H = 600; // 2:1 source artwork
+
+function art(s, withZone) {
+  const zone = withZone ? `
+    <rect x="${W*0.1}" y="${H*0.08}" width="${W*0.8}" height="${H*0.84}"
+          fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 10" opacity=".85"/>
+    <text x="${W*0.5}" y="${H*0.08+30}" fill="#fff" opacity=".85" font-family="sans-serif"
+          font-size="20" font-weight="700" text-anchor="middle" letter-spacing="3">SAFE ZONE</text>` : '';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="${s.c1}"/><stop offset="1" stop-color="${s.c2}"/>
+      </linearGradient>
+      <pattern id="p" width="18" height="18" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="18" height="18" fill="#000" opacity=".22"/>
+        <rect width="9" height="18" fill="#fff" opacity=".22"/>
+      </pattern>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#g)"/>
+    <circle cx="${W*0.84}" cy="${H*0.26}" r="${H*0.46}" fill="#fff" opacity=".10"/>
+    <circle cx="${W*0.16}" cy="${H*0.88}" r="${H*0.34}" fill="#000" opacity=".10"/>
+    <rect x="0" y="0" width="${W*0.1}" height="${H}" fill="url(#p)"/>
+    <rect x="${W*0.9}" y="0" width="${W*0.1}" height="${H}" fill="url(#p)"/>
+    <text x="${W*0.05}" y="${H*0.5}" fill="#fff" font-family="sans-serif" font-size="24" font-weight="800"
+          text-anchor="middle" letter-spacing="4" transform="rotate(-90 ${W*0.05} ${H*0.5})">BLEED</text>
+    <text x="${W*0.95}" y="${H*0.5}" fill="#fff" font-family="sans-serif" font-size="24" font-weight="800"
+          text-anchor="middle" letter-spacing="4" transform="rotate(90 ${W*0.95} ${H*0.5})">BLEED</text>
+    <text x="${W*0.16}" y="${H*0.42}" fill="#fff" font-family="sans-serif" font-size="30" font-weight="700"
+          letter-spacing="5" opacity=".92">${s.kicker}</text>
+    <text x="${W*0.16}" y="${H*0.62}" fill="#fff" font-family="sans-serif" font-size="66" font-weight="800">${s.title}</text>
+    <rect x="${W*0.16}" y="${H*0.72}" width="210" height="58" rx="29" fill="#fff" opacity=".95"/>
+    <text x="${W*0.16+105}" y="${H*0.72+38}" fill="#111" font-family="sans-serif" font-size="24"
+          font-weight="700" text-anchor="middle">Order now</text>
+    ${zone}
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+const frame = document.getElementById('frame');
+const scale = document.getElementById('scale');
+const banner = document.getElementById('banner');
+const track = document.getElementById('track');
+const dots = document.getElementById('dots');
+const readout = document.getElementById('readout');
+const zoneBox = document.getElementById('zone');
+
+let view = 'phone', mode = 'contain', index = 0, timer = null;
+
+function paintSlides() {
+  track.innerHTML = SLIDES.map(s => {
+    const src = art(s, zoneBox.checked);
+    return `<div class="slide"><img class="ambient" src="${src}" alt=""><img class="art" src="${src}" alt="${s.kicker} — ${s.title}"></div>`;
+  }).join('');
+}
+
+function paintDots() {
+  dots.innerHTML = SLIDES.map((_, i) =>
+    `<button data-i="${i}" aria-current="${i === index}" aria-label="Go to banner ${i + 1} of ${SLIDES.length}"></button>`
+  ).join('');
+}
+
+function layout() {
+  const v = VIEWS[view];
+  frame.dataset.view = view;
+  frame.dataset.label = v.label;
+  frame.style.width = v.w + 'px';
+  banner.dataset.mode = mode;
+  banner.classList.toggle('center', view === 'desktop');
+  banner.style.setProperty('--ratio', v.ratio);
+  banner.style.setProperty('--radius', v.radius + 'px');
+  banner.style.setProperty('--gutter', v.gutter + 'px');
+  banner.style.setProperty('--maxw', v.maxw);
+
+  const fit = Math.min(1, (window.innerWidth - 48) / v.w);
+  scale.style.transform = `scale(${fit.toFixed(3)})`;
+
+  const visible = mode === 'cover' ? Math.min(1, 2.0 / v.ratioN) : 1;
+  const lost = Math.round((1 - visible) * 100);
+  readout.innerHTML = mode === 'cover'
+    ? `Container <b>${v.ratio.replace(' / ', ' : ')}</b> · artwork <b>2 : 1</b> · `
+      + (lost ? `<span class="loss">${lost}% of the artwork width destroyed</span>` : `<span class="safe">nothing lost — ratios happen to match</span>`)
+    : `Container <b>${v.ratio.replace(' / ', ' : ')}</b> · artwork <b>2 : 1</b> · <span class="safe">100% of the artwork visible</span>, surplus width filled by the ambient layer`;
+}
+
+function go(i) {
+  index = (i + SLIDES.length) % SLIDES.length;
+  track.style.transform = `translateX(${-index * 100}%)`;
+  [...dots.children].forEach((d, n) => d.setAttribute('aria-current', n === index));
+}
+
+function autoplay(on) {
+  clearInterval(timer);
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (on && !reduced && SLIDES.length > 1) timer = setInterval(() => go(index + 1), 4000);
+}
+
+document.getElementById('views').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  view = b.dataset.view;
+  [...e.currentTarget.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  layout();
+});
+
+document.getElementById('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  mode = b.dataset.mode;
+  [...e.currentTarget.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+  layout();
+});
+
+zoneBox.addEventListener('change', () => { paintSlides(); go(index); });
+dots.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { go(+b.dataset.i); autoplay(true); } });
+banner.querySelector('.prev').addEventListener('click', () => { go(index - 1); autoplay(false); });
+banner.querySelector('.next').addEventListener('click', () => { go(index + 1); autoplay(false); });
+banner.addEventListener('pointerenter', () => autoplay(false));
+banner.addEventListener('pointerleave', () => autoplay(true));
+addEventListener('resize', layout);
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') go(index - 1);
+  if (e.key === 'ArrowRight') go(index + 1);
+});
+
+paintSlides(); paintDots(); layout(); go(0); autoplay(true);
+</script>
+</body>
+</html>
