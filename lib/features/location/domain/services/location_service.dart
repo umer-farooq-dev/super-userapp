@@ -1,0 +1,238 @@
+import 'dart:convert';
+import 'dart:developer';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:get/get.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:sixam_mart/api/api_client.dart';
+import 'package:sixam_mart/features/location/domain/models/prediction_model.dart';
+import 'package:sixam_mart/features/address/domain/models/address_model.dart';
+import 'package:sixam_mart/features/location/domain/models/zone_response_model.dart';
+import 'package:sixam_mart/features/location/domain/repositories/location_repository_interface.dart';
+import 'package:sixam_mart/helper/places_session_helper.dart';
+import 'package:sixam_mart/features/location/domain/services/location_service_interface.dart';
+import 'package:sixam_mart/features/location/screens/pick_map_screen.dart';
+import 'package:sixam_mart/features/location/widgets/permission_dialog_widget.dart';
+import 'package:sixam_mart/features/splash/controllers/splash_controller.dart';
+import 'package:sixam_mart/helper/address_helper.dart';
+import 'package:sixam_mart/helper/responsive_helper.dart';
+import 'package:sixam_mart/helper/route_helper.dart';
+import 'package:sixam_mart/util/app_constants.dart';
+import 'package:sixam_mart/common/widgets/custom_snackbar.dart';
+
+class LocationService implements LocationServiceInterface{
+  final LocationRepositoryInterface locationRepoInterface;
+  LocationService({required this.locationRepoInterface});
+
+
+  @override
+  Future<String> getAddressFromGeocode(LatLng latLng) async {
+    return await locationRepoInterface.getAddressFromGeocode(latLng);
+  }
+
+  @override
+  Future<ZoneResponseModel> getZone(String? lat, String? lng, {bool handleError = false}) async {
+    return await locationRepoInterface.getZone(lat, lng, handleError: handleError);
+  }
+
+  @override
+  Future<Position> getPosition(LatLng? defaultLatLng, LatLng configLatLng) async {
+    Position myPosition;
+    try {
+      Position newLocalData = await Geolocator.getCurrentPosition(locationSettings: const LocationSettings(accuracy: LocationAccuracy.high));
+      myPosition = newLocalData;
+    }catch(e) {
+      myPosition = Position(
+        latitude: defaultLatLng != null ? defaultLatLng.latitude : configLatLng.latitude,
+        longitude: defaultLatLng != null ? defaultLatLng.longitude : configLatLng.longitude,
+        timestamp: DateTime.now(), accuracy: 1, altitude: 1, heading: 1, speed: 1, speedAccuracy: 1, altitudeAccuracy: 1, headingAccuracy: 1,
+      );
+    }
+    return myPosition;
+  }
+
+  @override
+  void handleMapAnimation(GoogleMapController? mapController, Position myPosition) {
+    if (mapController != null) {
+      mapController.animateCamera(CameraUpdate.newCameraPosition(
+        CameraPosition(target: LatLng(myPosition.latitude, myPosition.longitude), zoom: 17),
+      ));
+    }
+  }
+
+  @override
+  Map<String, String> prepareHeader(List<int>? zoneIds) {
+    Map<String, String> header = {
+      'Content-Type': 'application/json; charset=UTF-8',
+      AppConstants.zoneId: zoneIds != null ? jsonEncode(zoneIds) : '',
+    };
+    return header;
+  }
+
+  @override
+  void configureFirebaseMessaging(AddressModel address) {
+    if(!GetPlatform.isWeb) {
+      if(Get.find<SplashController>().configModel!.demo!) {
+        FirebaseMessaging.instance.subscribeToTopic('demo_reset');
+      } else {
+        FirebaseMessaging.instance.unsubscribeFromTopic('demo_reset');
+      }
+      if (AddressHelper.getUserAddressFromSharedPref() != null) {
+        if(AddressHelper.getUserAddressFromSharedPref()!.zoneIds != null) {
+          for(int zoneID in AddressHelper.getUserAddressFromSharedPref()!.zoneIds!) {
+            FirebaseMessaging.instance.unsubscribeFromTopic('zone_${zoneID}_customer');
+          }
+        }else {
+          FirebaseMessaging.instance.unsubscribeFromTopic('zone_${AddressHelper.getUserAddressFromSharedPref()!.zoneId}_customer');
+        }
+      } else {
+        FirebaseMessaging.instance.subscribeToTopic('zone_${address.zoneId}_customer');
+      }
+      if(address.zoneIds != null) {
+        for(int zoneID in address.zoneIds!) {
+          FirebaseMessaging.instance.subscribeToTopic('zone_${zoneID}_customer');
+        }
+      } else {
+        FirebaseMessaging.instance.subscribeToTopic('zone_${address.zoneId}_customer');
+      }
+    }
+  }
+
+  @override
+  void handleRoute(bool fromSignUp, String? route, bool canRoute) {
+    debugPrint('=====route: $route, canRoute: $canRoute');
+    if(canRoute && route == null) {
+      Get.back();
+    } else if(route != null && canRoute) {
+      String newRoute = route;
+      if(Get.find<SplashController>().module != null) {
+        String? moduleId = Get.find<SplashController>().module?.slug ?? Get.find<SplashController>().module?.id?.toString();
+        if(route.contains('module=null')) {
+          newRoute = route.replaceAll('module=null', 'module=$moduleId');
+        }
+      }
+      Get.offAllNamed(newRoute);
+    }else {
+      Get.offAllNamed(RouteHelper.getInitialRoute(moduleId: Get.find<SplashController>().module?.slug ?? Get.find<SplashController>().module?.id?.toString()));
+    }
+  }
+
+  @override
+  Future<LatLng> getLatLng(String? id) async {
+    LatLng latLng = const LatLng(0, 0);
+    Response? response = await locationRepoInterface.get(id);
+    // Picking a place ends the search, so the next one bills as a new session.
+    PlacesSessionHelper.end();
+    if(response?.statusCode == 200) {
+
+      final data = response?.body;
+      final location = data['location'];
+      final double lat = location['latitude'];
+      final double lng = location['longitude'];
+      latLng = LatLng(lat, lng);
+    }
+    return latLng;
+  }
+
+  @override
+  Future<List<PredictionModel>> searchLocation(String text) async {
+    Response response = await locationRepoInterface.searchLocation(text);
+    // The proxy answers 200 even when Places failed, so the status code alone
+    // can't tell success from failure — see [PlaceAutocompleteResult].
+    if (!ApiClient.isSuccessCode(response.statusCode)) {
+      // handleError already surfaced this one; body is empty here.
+      return <PredictionModel>[];
+    }
+    final PlaceAutocompleteResult result = PlaceAutocompleteResult.fromBody(response.body);
+    if (result.hasError) {
+      // Previously swallowed by a bare `catch`, so an invalid API key looked
+      // identical to "no places matched" — an empty list and no explanation.
+      log('place-api-autocomplete failed: ${result.errorMessage}');
+      showCustomSnackBar(result.errorMessage ?? 'location_search_failed'.tr);
+    }
+    return result.predictions;
+  }
+
+  @override
+  void checkLocationPermission(Function onTap) async {
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied) {
+      showCustomSnackBar('you_have_to_allow'.tr);
+    } else if (permission == LocationPermission.deniedForever) {
+      Get.dialog(const PermissionDialogWidget());
+    } else {
+      onTap();
+    }
+  }
+
+  @override
+  Future<void> authorizeNavigation(String page, List<AddressModel>? addressList, GoogleMapController? mapController, {bool offNamed = false, bool offAll = false}) async {
+    if(addressList != null && addressList.isEmpty) {
+      if(ResponsiveHelper.isDesktop(Get.context)) {
+        showGeneralDialog(context: Get.context!, pageBuilder: (_,_,_) {
+          return SizedBox(
+            height: 300, width: 300,
+            child: PickMapScreen(fromSignUp: (page == RouteHelper.signUp), canRoute: false, fromAddAddress: false, route: null, googleMapController: mapController),
+          );
+        });
+      } else {
+        Get.toNamed(RouteHelper.getPickMapRoute(page, false));
+      }
+    } else {
+      if(offNamed) {
+        Get.offNamed(RouteHelper.getAccessLocationRoute(page));
+      } else if(offAll) {
+        Get.offAllNamed(RouteHelper.getAccessLocationRoute(page));
+      } else {
+        Get.toNamed(RouteHelper.getAccessLocationRoute(page));
+      }
+    }
+  }
+
+  @override
+  String? getUserAddress() {
+    return locationRepoInterface.getUserAddress();
+  }
+
+  @override
+  List<AddressModel> getRecentDeliveryAddresses() {
+    final String? raw = locationRepoInterface.getRecentDeliveryAddresses();
+    if (raw == null || raw.isEmpty) {
+      return [];
+    }
+    try {
+      final List<dynamic> decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded.map((e) => AddressModel.fromJson(e as Map<String, dynamic>)).toList();
+    } catch (e) {
+      log('Recent delivery addresses decode error: $e');
+      return [];
+    }
+  }
+
+  @override
+  Future<List<AddressModel>> addRecentDeliveryAddress(AddressModel address) async {
+    final List<AddressModel> list = getRecentDeliveryAddresses();
+    list.removeWhere((a) =>
+        a.latitude == address.latitude
+        && a.longitude == address.longitude
+        && a.address == address.address);
+    list.insert(0, address);
+    final List<AddressModel> trimmed = list.length > AppConstants.recentDeliveryAddressesMax
+        ? list.sublist(0, AppConstants.recentDeliveryAddressesMax)
+        : list;
+    await locationRepoInterface.saveRecentDeliveryAddresses(
+      jsonEncode(trimmed.map((a) => a.toJson()).toList()),
+    );
+    return trimmed;
+  }
+
+}
+
+// SUMMARY
+// Location business logic: resolves zones and addresses, turns a place id into coordinates and ends
+// that Places session, parses autocomplete results, and keeps the address and notification topic
+// state in step with the picked zone.

@@ -1,0 +1,152 @@
+import 'package:sixam_mart/features/checkout/domain/models/checkout_summary_body_model.dart';
+import 'package:sixam_mart/features/checkout/domain/models/coverage_list_model.dart';
+import 'package:get/get_connect/http/src/response/response.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:sixam_mart/api/api_client.dart';
+import 'package:sixam_mart/features/store/domain/models/store_model.dart';
+import 'package:sixam_mart/features/payment/domain/models/offline_method_model.dart';
+import 'package:sixam_mart/features/checkout/domain/models/place_order_body_model.dart';
+import 'package:sixam_mart/features/checkout/domain/models/time_slot_model.dart';
+import 'package:sixam_mart/features/checkout/domain/repositories/checkout_repository_interface.dart';
+import 'package:sixam_mart/features/checkout/domain/services/checkout_service_interface.dart';
+import 'package:sixam_mart/helper/date_converter.dart';
+
+class CheckoutService implements CheckoutServiceInterface {
+  final CheckoutRepositoryInterface checkoutRepositoryInterface;
+  CheckoutService({required this.checkoutRepositoryInterface});
+
+  @override
+  Future<List<OfflineMethodModel>?> getOfflineMethodList() async {
+    return await checkoutRepositoryInterface.getList();
+  }
+
+  @override
+  Future<int> getDmTipMostTapped() async {
+    return await checkoutRepositoryInterface.getDmTipMostTapped();
+  }
+
+  @override
+  String getSharedPrefDmTipIndex() {
+    return checkoutRepositoryInterface.getSharedPrefDmTipIndex();
+  }
+
+  @override
+  Future<bool> saveSharedPrefDmTipIndex(String index) async {
+    return await checkoutRepositoryInterface.saveSharedPrefDmTipIndex(index);
+  }
+
+  @override
+  Future<List<TimeSlotModel>?> initializeTimeSlot(Store store, int? scheduleOrderSlotDuration) async{
+    List<TimeSlotModel>? timeSlots = [];
+    int minutes = 0;
+    DateTime now = DateTime.now();
+    // `stores/details` no longer returns `schedules`, so this is null rather
+    // than empty. Force-unwrapping it threw inside `getStoreDetails` — before
+    // its `update()` — which left the store page stuck on its loader with the
+    // data already fetched. No schedules simply means no bookable slots.
+    final List<Schedules> schedules = store.schedules ?? <Schedules>[];
+    for(int index=0; index<schedules.length; index++) {
+      DateTime openTime = DateTime(
+        now.year, now.month, now.day, DateConverter.convertStringTimeToDate(schedules[index].openingTime!).hour,
+        DateConverter.convertStringTimeToDate(schedules[index].openingTime!).minute,
+      );
+      DateTime closeTime = DateTime(
+        now.year, now.month, now.day, DateConverter.convertStringTimeToDate(schedules[index].closingTime!).hour,
+        DateConverter.convertStringTimeToDate(schedules[index].closingTime!).minute,
+      );
+      if(closeTime.difference(openTime).isNegative) {
+        minutes = openTime.difference(closeTime).inMinutes;
+      }else {
+        minutes = closeTime.difference(openTime).inMinutes;
+      }
+      if(minutes > scheduleOrderSlotDuration!) {
+        DateTime time = openTime;
+        for(;;) {
+          if(time.isBefore(closeTime)) {
+            DateTime start = time;
+            DateTime end = start.add(Duration(minutes: scheduleOrderSlotDuration));
+            if(end.isAfter(closeTime)) {
+              end = closeTime;
+            }
+            timeSlots.add(TimeSlotModel(day: schedules[index].day, startTime: start, endTime: end));
+            time = time.add(Duration(minutes: scheduleOrderSlotDuration));
+          }else {
+            break;
+          }
+        }
+      }else {
+        timeSlots.add(TimeSlotModel(day: schedules[index].day, startTime: openTime, endTime: closeTime));
+      }
+    }
+    return timeSlots;
+  }
+
+  @override
+  List<TimeSlotModel>? validateTimeSlot(List<TimeSlotModel> slots, int dateIndex, int? interval, bool? orderPlaceToScheduleInterval) {
+    List<TimeSlotModel>? timeSlots = [];
+
+    DateTime now = DateTime.now();
+    if(orderPlaceToScheduleInterval!) {
+      now = now.add(Duration(minutes: interval ?? 30));
+    }
+    int day = 0;
+    if(dateIndex == 0) {
+      day = DateTime.now().weekday;
+    }else {
+      day = DateTime.now().add(const Duration(days: 1)).weekday;
+    }
+    if(day == 7) {
+      day = 0;
+    }
+    for (var slot in slots) {
+      if (day == slot.day && (dateIndex == 0 ? slot.endTime!.isAfter(now) : true)) {
+        timeSlots.add(slot);
+      }
+    }
+    return timeSlots;
+  }
+
+  @override
+  Future<Response> getDistanceInMeter(LatLng originLatLng, LatLng destinationLatLng) async {
+    return await checkoutRepositoryInterface.getDistanceInMeter(originLatLng, destinationLatLng);
+  }
+
+  @override
+  Future<double> getExtraCharge(double? distance) async {
+    return await checkoutRepositoryInterface.getExtraCharge(distance);
+  }
+
+  @override
+  Future<Response> placeOrder(PlaceOrderBodyModel orderBody, List<MultipartBody> orderAttachment, List<String>? savedImages) async {
+    return await checkoutRepositoryInterface.placeOrder(orderBody, orderAttachment, savedImages);
+  }
+
+  @override
+  Future<Response> getOrderTax(PlaceOrderBodyModel placeOrderBody) async {
+    return await checkoutRepositoryInterface.getOrderTax(placeOrderBody);
+  }
+
+  @override
+  Future<Response> getCheckoutSummary(CheckoutSummaryBodyModel body) async {
+    return await checkoutRepositoryInterface.getCheckoutSummary(body);
+  }
+
+  @override
+  Future<CoverageListModel?> getCoverageList({required int zoneId, int? moduleId}) async {
+    return await checkoutRepositoryInterface.getCoverageList(zoneId: zoneId, moduleId: moduleId);
+  }
+
+  @override
+  List<String> getMonthlyReorderPolicy() => const [
+    'monthly_reorder_policy_step_1',
+    'monthly_reorder_policy_step_2',
+    'monthly_reorder_policy_step_3',
+    'monthly_reorder_policy_step_4',
+    'monthly_reorder_policy_step_5',
+    'monthly_reorder_policy_step_6',
+  ];
+}
+
+// SUMMARY
+// Checkout logic over the checkout repository: offline payment methods, tips, building and validating time
+// slots, distance and extra charge, the tax and checkout quote, the coverage list and placing an order.
