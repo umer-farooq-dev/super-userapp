@@ -135,7 +135,11 @@ class _PickMapScreenState extends State<PickMapScreen> {
                         minMaxZoomPreference: const MinMaxZoomPreference(0, 16),
                         myLocationButtonEnabled: false,
                         onMapCreated: (GoogleMapController mapController) async {
-                          _mapController = mapController;
+                          if (mounted) {
+                            setState(() => _mapController = mapController);
+                          } else {
+                            _mapController = mapController;
+                          }
                           if(!widget.fromAddAddress && widget.route != 'splash' && widget.initialPosition == null) {
                             Get.find<LocationController>().getCurrentLocation(false, mapController: mapController).then((value) async {
                               if(widget.fromLandingPage && !locationAlreadyAllow && await _locationCheck()) {
@@ -245,7 +249,11 @@ class _PickMapScreenState extends State<PickMapScreen> {
               minMaxZoomPreference: const MinMaxZoomPreference(0, 16),
               myLocationButtonEnabled: false,
               onMapCreated: (GoogleMapController mapController) {
-                _mapController = mapController;
+                if (mounted) {
+                  setState(() => _mapController = mapController);
+                } else {
+                  _mapController = mapController;
+                }
 
                 if(!widget.fromAddAddress && widget.route != RouteHelper.onBoarding && widget.initialPosition == null) {
                   Get.find<LocationController>().getCurrentLocation(false, mapController: mapController);
