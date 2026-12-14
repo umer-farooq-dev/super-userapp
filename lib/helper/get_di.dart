@@ -225,6 +225,11 @@ import 'package:sixam_mart/features/service_module/service_review/domain/reposit
 import 'package:sixam_mart/features/service_module/service_review/domain/repositories/service_review_repository_interface.dart';
 import 'package:sixam_mart/features/service_module/service_review/domain/services/service_review_service.dart';
 import 'package:sixam_mart/features/service_module/service_review/domain/services/service_review_service_interface.dart';
+import 'package:sixam_mart/features/classifieds/controllers/classifieds_controller.dart';
+import 'package:sixam_mart/features/monetization/controllers/monetization_controller.dart';
+import 'package:sixam_mart/features/payment/controllers/escrow_controller.dart';
+import 'package:sixam_mart/features/reels/controllers/live_stream_controller.dart';
+import 'package:sixam_mart/features/voice_pack/controllers/voice_pack_controller.dart';
 import 'package:sixam_mart/features/service_module/request_service/domain/repositories/requested_service_repository.dart';
 import 'package:sixam_mart/features/service_module/request_service/domain/repositories/requested_service_repository_interface.dart';
 import 'package:sixam_mart/features/service_module/request_service/domain/services/requested_service_service.dart';
@@ -862,6 +867,13 @@ Future<Map<String, Map<String, String>>> init() async {
   ServiceReviewServiceInterface serviceReviewServiceInterface = ServiceReviewService(serviceReviewRepositoryInterface: Get.find());
   Get.lazyPut(() => serviceReviewServiceInterface, fenix: true);
   Get.lazyPut(() => ServiceReviewController(serviceReviewServiceInterface: Get.find()), fenix: true);
+
+  /// SuperApp feature controllers
+  Get.lazyPut(() => VoicePackController(apiClient: Get.find()), fenix: true);
+  Get.lazyPut(() => ClassifiedsController(apiClient: Get.find()), fenix: true);
+  Get.lazyPut(() => LiveStreamController(apiClient: Get.find()), fenix: true);
+  Get.lazyPut(() => EscrowController(apiClient: Get.find()), fenix: true);
+  Get.lazyPut(() => MonetizationController(apiClient: Get.find()), fenix: true);
 
   /// Retrieving localized data — only the locales the first frame can render.
   /// The other languages are appended after startup by

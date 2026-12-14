@@ -5,7 +5,10 @@ import 'package:sixam_mart/features/order/screens/my_items_screen.dart';
 import 'package:sixam_mart/features/order/screens/my_order_screen.dart';
 import 'package:sixam_mart/features/pharmacy_module/prescription/controllers/prescription_controller.dart';
 import 'package:sixam_mart/features/pharmacy_module/prescription/screen/prescription_order_list_screen.dart';
+import 'package:sixam_mart/features/classifieds/screens/classified_screen.dart';
+import 'package:sixam_mart/features/monetization/screens/boost_and_kyc_screen.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
+import 'package:sixam_mart/features/reels/screens/tiktok_reels_screen.dart';
 import 'package:sixam_mart/features/profile/domain/constant.dart';
 import 'package:sixam_mart/features/profile/widgets/profile_header_card_widget.dart';
 import 'package:sixam_mart/features/profile/widgets/profile_logout_button_widget.dart';
@@ -151,6 +154,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
           iconAsset: Images.tracking,
           onTap: () => Get.to(() => const MyOrderScreen()),
         ),
+      ProfileMenuItem(
+        titleKey: 'Reels & LIVE',
+        iconAsset: Images.offersIcon,
+        onTap: () => Get.to(() => const TikTokReelsScreen()),
+      ),
+      ProfileMenuItem(
+        titleKey: 'Classifieds',
+        iconAsset: Images.storeIcon,
+        onTap: () => Get.to(() => const ClassifiedsScreen()),
+      ),
+      ProfileMenuItem(
+        titleKey: 'Boost & Seller KYC',
+        iconAsset: Images.proPlanCrown,
+        onTap: () => Get.to(() => const BoostAndKycScreen()),
+      ),
       ProfileMenuItem(
         titleKey: 'settings',
         iconAsset: Images.settings,

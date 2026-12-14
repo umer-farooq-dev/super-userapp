@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sixam_mart/features/reels/controllers/live_stream_controller.dart';
+import 'package:sixam_mart/features/reels/controllers/reels_controller.dart';
 import 'package:sixam_mart/features/reels/domain/models/live_stream_model.dart';
+import 'package:sixam_mart/features/reels/domain/models/reel_model.dart';
 import 'package:sixam_mart/features/reels/screens/live_stream_viewer_screen.dart';
 import 'package:sixam_mart/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart/features/voice_pack/widgets/voice_speaker_button.dart';
@@ -16,7 +18,7 @@ class TikTokReelsScreen extends StatefulWidget {
 
   const TikTokReelsScreen({
     super.key,
-    required this.items,
+    this.items = const [],
     this.onVoiceChatTap,
     this.onBuyNowTap,
   });
@@ -34,6 +36,9 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
     super.initState();
     if (Get.isRegistered<LiveStreamController>()) {
       Get.find<LiveStreamController>().loadActiveStreams();
+    }
+    if (widget.items.isEmpty && Get.isRegistered<ReelsController>()) {
+      Get.find<ReelsController>().getReelsList(offset: 1);
     }
   }
 
@@ -57,16 +62,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
       body: Stack(
         children: [
           if (_activeTab == 0)
-            PageView.builder(
-              controller: _pageController,
-              scrollDirection: Axis.vertical,
-              itemCount: widget.items.length,
-              itemBuilder: (_, index) => _ReelSlide(
-                item: widget.items[index],
-                onVoiceChatTap: widget.onVoiceChatTap,
-                onBuyNowTap: () => widget.onBuyNowTap?.call(widget.items[index]),
-              ),
-            )
+            _buildForYouFeed()
           else
             _LiveNowGrid(),
           SafeArea(
@@ -125,6 +121,76 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildForYouFeed() {
+    if (widget.items.isNotEmpty) {
+      return PageView.builder(
+        controller: _pageController,
+        scrollDirection: Axis.vertical,
+        itemCount: widget.items.length,
+        itemBuilder: (_, index) => _ReelSlide(
+          item: widget.items[index],
+          onVoiceChatTap: widget.onVoiceChatTap,
+          onBuyNowTap: () => widget.onBuyNowTap?.call(widget.items[index]),
+        ),
+      );
+    }
+
+    if (!Get.isRegistered<ReelsController>()) {
+      return _emptyReelsView();
+    }
+
+    return GetBuilder<ReelsController>(builder: (reelsCtrl) {
+      final List<ReelModel>? raw = reelsCtrl.reelsList;
+      if (raw == null && reelsCtrl.isLoading) {
+        return const Center(child: CircularProgressIndicator(color: Colors.white));
+      }
+      final List<ReelFeedItemModel> mapped = (raw ?? [])
+          .where((r) => (r.videoFullUrl ?? '').isNotEmpty)
+          .map((r) => ReelFeedItemModel(
+                id: r.reelId ?? 0,
+                title: r.description ?? 'SuperApp Reel',
+                sellerName: r.resolvedSubtitle,
+                videoUrl: r.videoFullUrl!,
+                likeCount: r.stats?.totalLikes ?? 0,
+              ))
+          .toList();
+
+      if (mapped.isEmpty) {
+        return _emptyReelsView();
+      }
+
+      return PageView.builder(
+        controller: _pageController,
+        scrollDirection: Axis.vertical,
+        itemCount: mapped.length,
+        itemBuilder: (_, index) => _ReelSlide(
+          item: mapped[index],
+          onVoiceChatTap: widget.onVoiceChatTap,
+          onBuyNowTap: () => widget.onBuyNowTap?.call(mapped[index]),
+        ),
+      );
+    });
+  }
+
+  Widget _emptyReelsView() {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.video_collection_outlined, color: Colors.white54, size: 56),
+          const SizedBox(height: 12),
+          const Text('No Reels yet — check LIVE streams!', style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 12),
+          ElevatedButton(
+            onPressed: () => setState(() => _activeTab = 1),
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE11D48)),
+            child: const Text('Watch LIVE', style: TextStyle(color: Colors.white)),
           ),
         ],
       ),
