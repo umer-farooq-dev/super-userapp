@@ -10,13 +10,13 @@ class AppConstants {
   static const String fontFamily = 'DMSans';
   static const bool payInWevView = false;
   static const int balanceInputLen = 10;
-  static const String webHostedUrl = 'https://6ammart-react.6amtech.com';
+  static const String webHostedUrl = 'https://marketapp.bazarsoftech.com';
   static const bool stopPolylineAnimation = false;
   static const String googleServerClientId = '491987943015-agln6biv84krpnngdphj87jkko7r9lb8.apps.googleusercontent.com';
   static const String pusherBroadcastUrl = '/api/v1/broadcasting/user-auth';
   static const String notificationSocketAuthUri = '/broadcasting/auth';
 
-  static const String baseUrl = 'http://127.0.0.1:8000';
+  static const String baseUrl = 'https://marketapp.bazarsoftech.com';
   static const String voicePacksUri = '/api/v1/voice-packs';
   static const String classifiedCategoriesUri = '/api/v1/classifieds/categories';
   static const String classifiedListingsUri = '/api/v1/classifieds/listings';

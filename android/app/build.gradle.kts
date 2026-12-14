@@ -8,6 +8,13 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(FileInputStream(localPropertiesFile))
+}
+val googleMapsApiKey: String = localProperties.getProperty("google.maps.api.key") ?: "YOUR_GOOGLE_API_KEY"
+
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -15,7 +22,7 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.sixamtech.sixam_mart_user"
+    namespace = "com.techxntra.user_superapp"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
@@ -32,7 +39,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.sixamtech.sixam_mart_user"
+        applicationId = "com.techxntra.user_superapp"
+        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
         minSdk = flutter.minSdkVersion
         targetSdk = 36
         versionCode = flutter.versionCode
