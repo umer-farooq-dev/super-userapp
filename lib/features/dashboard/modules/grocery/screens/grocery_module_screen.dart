@@ -21,6 +21,7 @@ import 'package:sixam_mart/features/dashboard/widgets/items_you_will_love_sectio
 import 'package:sixam_mart/features/dashboard/widgets/just_for_you_section.dart';
 import 'package:sixam_mart/features/dashboard/widgets/last_orders_section_widget.dart';
 import 'package:sixam_mart/features/dashboard/widgets/search_header_widget.dart';
+import 'package:sixam_mart/features/dashboard/widgets/superapp_visual_hub_widget.dart';
 import 'package:sixam_mart/features/dashboard/widgets/sliver_gap.dart';
 import 'package:sixam_mart/features/dashboard/widgets/todays_deals_section.dart';
 import 'package:sixam_mart/features/dashboard/widgets/top_picks_near_you_widget.dart';
@@ -66,6 +67,8 @@ class _GroceryModuleScreenState extends State<GroceryModuleScreen> {
           child: SearchAndQuickFilterWidget(key: widget.searchHeaderKey, isPinned: false),
         ),
       ),
+
+      const SliverToBoxAdapter(child: SuperAppVisualHubWidget()),
 
       // Find Your Food section
       sliverGepY(value: Dimensions.paddingSizeExtraSmall),

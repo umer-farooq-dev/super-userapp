@@ -10,6 +10,7 @@ import 'package:sixam_mart/common/widgets/menu_drawer.dart';
 import 'package:sixam_mart/common/widgets/not_logged_in_screen.dart';
 import 'package:sixam_mart/common/widgets/web_menu_bar.dart';
 import 'package:sixam_mart/features/chat/controllers/chat_controller.dart';
+import 'package:sixam_mart/features/chat/widgets/quick_offer_bar_widget.dart';
 import 'package:sixam_mart/features/chat/domain/models/chat_model.dart';
 import 'package:sixam_mart/features/chat/domain/models/conversation_model.dart';
 import 'package:sixam_mart/features/chat/domain/models/order_chat_model.dart';
@@ -497,6 +498,12 @@ class _ChatScreenState extends State<ChatScreen> with RouteAware {
                           ),
                         ) : const SizedBox();
                       }),
+
+                      QuickOfferBarWidget(
+                        conversationId: widget.notificationBody?.conversationId ?? 0,
+                        basePrice: 10000,
+                        onVoiceRecordTap: () => showCustomSnackBar('Hold mic to record voice note', isError: false),
+                      ),
 
                       Row(children: [
 

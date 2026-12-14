@@ -8,6 +8,7 @@ import 'package:sixam_mart/features/location/controllers/location_controller.dar
 import 'package:sixam_mart/features/splash/controllers/splash_controller.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/address/controllers/address_controller.dart';
+import 'package:sixam_mart/features/address/widgets/voice_address_widget.dart';
 import 'package:sixam_mart/features/address/domain/models/address_model.dart';
 import 'package:sixam_mart/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart/features/location/widgets/permission_dialog_widget.dart';
@@ -787,12 +788,21 @@ class _AddAddressScreenState extends State<AddAddressScreen> {
         return Container(
           width: Dimensions.webMaxWidth,
           padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-          child: CustomButton(
-            radius: Dimensions.radiusSmall,
-            isBold: false,
-            isLoading: addressController.isLoading,
-            buttonText: widget.forGuest ? 'done'.tr : widget.address == null ? 'save_location'.tr : 'update_address'.tr,
-            onPressed: () async => _onSaveOrUpdateButtonPressed(locationController),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              VoiceAddressWidget(
+                onRecordTap: () => showCustomSnackBar('Voice address recording ready', isError: false),
+              ),
+              const SizedBox(height: 8),
+              CustomButton(
+                radius: Dimensions.radiusSmall,
+                isBold: false,
+                isLoading: addressController.isLoading,
+                buttonText: widget.forGuest ? 'done'.tr : widget.address == null ? 'save_location'.tr : 'update_address'.tr,
+                onPressed: () async => _onSaveOrUpdateButtonPressed(locationController),
+              ),
+            ],
           ),
         );
       }

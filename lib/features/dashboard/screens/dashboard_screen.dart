@@ -36,6 +36,7 @@ import 'package:sixam_mart/features/order/controllers/order_controller.dart';
 import 'package:sixam_mart/features/order/screens/my_order_screen.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/profile/screens/profile_screen.dart';
+import 'package:sixam_mart/features/reels/screens/tiktok_reels_screen.dart';
 import 'package:sixam_mart/features/ride_share_module/ride_home/screens/biding_list_screen.dart';
 import 'package:sixam_mart/features/ride_share_module/ride_order/controllers/ride_controller.dart';
 import 'package:sixam_mart/features/service_module/booking_details/controllers/booking_controller.dart';
@@ -356,15 +357,17 @@ class DashboardScreenState extends State<DashboardScreen> {
                                   if(showFavourite) favouritePageIndex,
                                   profilePageIndex,
                                 ];
-                                // Two tabs stretched across the full pill sit too far apart, so slots never get wider than a third.
-                                final itemWidth = constraints.maxWidth / max(visiblePages.length, 3);
-                                final double rowInset = (constraints.maxWidth - itemWidth * visiblePages.length) / 2;
+                                const double livePillWidth = 76.0;
+                                final double availWidth = max(constraints.maxWidth - livePillWidth, 120.0);
+                                final itemWidth = availWidth / max(visiblePages.length, 3);
+                                final double rowInset = (availWidth - itemWidth * visiblePages.length) / 2;
                                 final selectedSlot = visiblePages.indexOf(_pageIndex);
-                               
+                                final int visualShift = (selectedSlot >= 2) ? 1 : 0;
+
                                 final bool isLtr = Get.find<LocalizationController>().isLtr;
                                 final double indicatorOffset = selectedSlot == -1
                                     ? -indicatorWidth
-                                    : rowInset + (itemWidth * selectedSlot) + (itemWidth - indicatorWidth) / 2;
+                                    : rowInset + (itemWidth * selectedSlot) + (visualShift * livePillWidth) + (itemWidth - indicatorWidth) / 2;
             
                                 return Stack(
                                   clipBehavior: Clip.none,
@@ -414,6 +417,42 @@ class DashboardScreenState extends State<DashboardScreen> {
                                               selectedIcon: Images.orderIconSolid,
                                               isSelected: _pageIndex == 2,
                                               onTap: () => _setPage(2),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: livePillWidth,
+                                            child: InkWell(
+                                              onTap: () => Get.to(() => const TikTokReelsScreen()),
+                                              borderRadius: BorderRadius.circular(24),
+                                              child: Container(
+                                                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                                decoration: BoxDecoration(
+                                                  gradient: const LinearGradient(
+                                                    colors: [Color(0xFF18181B), Color(0xFFE11D48)],
+                                                  ),
+                                                  borderRadius: BorderRadius.circular(24),
+                                                  boxShadow: [
+                                                    BoxShadow(
+                                                      color: const Color(0xFFE11D48).withValues(alpha: 0.35),
+                                                      blurRadius: 8,
+                                                      offset: const Offset(0, 2),
+                                                    ),
+                                                  ],
+                                                ),
+                                                child: const Row(
+                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
+                                                    SizedBox(width: 2),
+                                                    Text(
+                                                      'LIVE',
+                                                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
                                             ),
                                           ),
                                           _navSlot(

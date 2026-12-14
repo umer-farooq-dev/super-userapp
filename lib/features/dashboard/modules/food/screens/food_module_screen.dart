@@ -18,6 +18,7 @@ import 'package:sixam_mart/features/dashboard/widgets/items_you_will_love_sectio
 import 'package:sixam_mart/features/dashboard/widgets/just_for_you_section.dart';
 import 'package:sixam_mart/features/dashboard/widgets/last_orders_section_widget.dart';
 import 'package:sixam_mart/features/dashboard/widgets/search_header_widget.dart';
+import 'package:sixam_mart/features/dashboard/widgets/superapp_visual_hub_widget.dart';
 import 'package:sixam_mart/features/dashboard/widgets/sliver_gap.dart';
 import 'package:sixam_mart/features/dashboard/widgets/top_picks_near_you_widget.dart';
 import 'package:sixam_mart/features/dashboard/widgets/trending_dishes_section.dart';
@@ -61,6 +62,8 @@ class _FoodModuleScreenState extends State<FoodModuleScreen> {
           child: SearchAndQuickFilterWidget(key: widget.searchHeaderKey, isPinned: false),
         ),
       ),
+
+      const SliverToBoxAdapter(child: SuperAppVisualHubWidget()),
 
       // Find Your Food section — title + category collapse together when empty
       GetBuilder<CategoryController>(builder: (controller) {
