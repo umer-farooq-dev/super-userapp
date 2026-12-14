@@ -508,6 +508,8 @@ class LocationController extends GetxController implements GetxService {
     if(mapController != null) {
       mapController.animateCamera(CameraUpdate.newCameraPosition(CameraPosition(target: latLng, zoom: 17)));
     }
+    final ZoneResponseModel zoneResponse = await getZone(latLng.latitude.toString(), latLng.longitude.toString(), true);
+    _buttonDisabled = !zoneResponse.isSuccess;
     _loading = false;
     update();
     return AddressModel(
