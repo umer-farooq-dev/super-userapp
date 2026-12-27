@@ -36,22 +36,51 @@ class _OnBoardingNewScreenState extends State<OnBoardingNewScreen> {
     _initIntroMedia();
   }
 
+  Map<String, String> get _adminAudioUrls {
+    if (!Get.isRegistered<SplashController>()) return const <String, String>{};
+    return Get.find<SplashController>().configModel?.superAppFeatures?.introAudioUrls ?? const <String, String>{};
+  }
+
+  String? get _adminVideoUrl {
+    if (!Get.isRegistered<SplashController>()) return null;
+    final String? url = Get.find<SplashController>().configModel?.superAppFeatures?.introVideoUrl;
+    return (url != null && url.startsWith('http')) ? url : null;
+  }
+
   Future<void> _initIntroMedia() async {
-    final VideoPlayerController ctrl = VideoPlayerController.asset('assets/video/intro_superapp.mp4');
+    final String? remoteUrl = _adminVideoUrl;
+    VideoPlayerController ctrl = remoteUrl != null
+        ? VideoPlayerController.networkUrl(Uri.parse(remoteUrl))
+        : VideoPlayerController.asset('assets/video/intro_superapp.mp4');
     _videoController = ctrl;
     try {
       await ctrl.initialize();
-      await ctrl.setLooping(true);
-      await ctrl.setVolume(_selectedLang == 'fr' ? 1.0 : 0.0);
-      await ctrl.play();
-      if (mounted) {
-        setState(() => _videoReady = true);
-      }
-      if (_selectedLang == 'en') {
-        await _playVoiceForLang('en');
-      }
     } catch (_) {
-      if (mounted) setState(() => _videoReady = false);
+      if (remoteUrl != null) {
+        await ctrl.dispose();
+        ctrl = VideoPlayerController.asset('assets/video/intro_superapp.mp4');
+        _videoController = ctrl;
+        try {
+          await ctrl.initialize();
+        } catch (_) {
+          if (mounted) setState(() => _videoReady = false);
+          return;
+        }
+      } else {
+        if (mounted) setState(() => _videoReady = false);
+        return;
+      }
+    }
+
+    final bool hasCustomAudioForLang = _adminAudioUrls.containsKey(_selectedLang);
+    await ctrl.setLooping(true);
+    await ctrl.setVolume((_selectedLang == 'fr' && !hasCustomAudioForLang && !_isMuted) ? 1.0 : 0.0);
+    await ctrl.play();
+    if (mounted) {
+      setState(() => _videoReady = true);
+    }
+    if (hasCustomAudioForLang || _selectedLang != 'fr') {
+      await _playVoiceForLang(_selectedLang);
     }
   }
 
@@ -59,6 +88,14 @@ class _OnBoardingNewScreenState extends State<OnBoardingNewScreen> {
     _voicePlayer ??= AudioPlayer();
     await _voicePlayer!.stop();
     if (_isMuted) return;
+
+    final String? customAudioUrl = _adminAudioUrls[lang];
+    if (customAudioUrl != null && customAudioUrl.startsWith('http')) {
+      await _videoController?.setVolume(0.0);
+      await _voicePlayer!.play(UrlSource(customAudioUrl));
+      return;
+    }
+
     if (lang == 'en') {
       await _videoController?.setVolume(0.0);
       await _voicePlayer!.play(AssetSource('audio/intro_voice_en.mp3'));
@@ -71,7 +108,7 @@ class _OnBoardingNewScreenState extends State<OnBoardingNewScreen> {
 
   Future<void> _switchLanguage(String lang) async {
     setState(() => _selectedLang = lang);
-    if (Get.isRegistered<LocalizationController>()) {
+    if ((lang == 'fr' || lang == 'en') && Get.isRegistered<LocalizationController>()) {
       Get.find<LocalizationController>().setLanguage(
         Locale(lang, lang == 'fr' ? 'BF' : 'US'),
       );
@@ -197,18 +234,42 @@ class _OnBoardingNewScreenState extends State<OnBoardingNewScreen> {
                           onPressed: () => Get.back(),
                           icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white),
                         ),
-                      _LangAudioChip(
-                        label: '🔊 Français',
-                        selected: !isEn,
-                        onTap: () => _switchLanguage('fr'),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              _LangAudioChip(
+                                label: '🔊 Français',
+                                selected: _selectedLang == 'fr',
+                                onTap: () => _switchLanguage('fr'),
+                              ),
+                              if (_adminAudioUrls.containsKey('moore')) ...[
+                                const SizedBox(width: 8),
+                                _LangAudioChip(
+                                  label: '🔊 Mooré',
+                                  selected: _selectedLang == 'moore',
+                                  onTap: () => _switchLanguage('moore'),
+                                ),
+                              ],
+                              if (_adminAudioUrls.containsKey('dioula')) ...[
+                                const SizedBox(width: 8),
+                                _LangAudioChip(
+                                  label: '🔊 Dioula',
+                                  selected: _selectedLang == 'dioula',
+                                  onTap: () => _switchLanguage('dioula'),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              _LangAudioChip(
+                                label: '🔊 English',
+                                selected: _selectedLang == 'en',
+                                onTap: () => _switchLanguage('en'),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      const SizedBox(width: 8),
-                      _LangAudioChip(
-                        label: '🔊 English',
-                        selected: isEn,
-                        onTap: () => _switchLanguage('en'),
-                      ),
-                      const Spacer(),
                       IconButton(
                         onPressed: _toggleMute,
                         style: IconButton.styleFrom(

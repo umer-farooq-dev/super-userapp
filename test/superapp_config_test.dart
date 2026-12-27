@@ -16,6 +16,12 @@ void main() {
       'quick_offer_enabled': false,
       'intercity_hub_enabled': true,
       'default_voice_lang': 'moore',
+      'intro_video_enabled': true,
+      'intro_video_url': 'https://marketapp.bazarsoftech.com/storage/app/public/superapp_intro/custom.mp4',
+      'intro_audio_urls': {
+        'fr': 'https://marketapp.bazarsoftech.com/storage/app/public/superapp_intro/fr.mp3',
+        'moore': 'https://marketapp.bazarsoftech.com/storage/app/public/superapp_intro/moore.mp3',
+      },
     });
 
     expect(features.voiceFirstUx, isTrue);
@@ -24,6 +30,9 @@ void main() {
     expect(features.voiceAddressMaxSec, 20);
     expect(features.quickOfferEnabled, isFalse);
     expect(features.defaultVoiceLang, 'moore');
+    expect(features.introVideoEnabled, isTrue);
+    expect(features.introVideoUrl, contains('custom.mp4'));
+    expect(features.introAudioUrls['moore'], contains('moore.mp3'));
   });
 
   test('VoicePackPrompt parses API payload cleanly', () {

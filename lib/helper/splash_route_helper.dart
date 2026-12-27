@@ -123,15 +123,17 @@ import 'package:sixam_mart/util/app_constants.dart';
   }
 
   Future<void> _handleUserRouting() async {
+    final SplashController splash = Get.find<SplashController>();
+    final bool introAllowed = splash.configModel?.superAppFeatures?.introVideoEnabled ?? true;
     if (AuthHelper.isLoggedIn()) {
       await _forLoggedInUserRouteProcess();
-    } else if (Get.find<SplashController>().showIntro() == true) {
+    } else if (splash.showIntro() == true && introAllowed) {
       _newlyRegisteredRouteProcess();
     } else if (AuthHelper.isGuestLoggedIn()) {
-      _forGuestUserRouteProcess();
+      await _forGuestUserRouteProcess();
     } else {
       await Get.find<AuthController>().guestLogin();
-      _forGuestUserRouteProcess();
+      await _forGuestUserRouteProcess();
     }
   }
 
