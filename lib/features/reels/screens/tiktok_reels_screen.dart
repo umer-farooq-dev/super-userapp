@@ -321,11 +321,11 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
         }
       }
 
-      // 3. Interleave Approved Sponsored Video Ads every few posts
+      // 3. Interleave Approved Sponsored Video Ads every few posts (skip unreachable sample URLs)
       if (Get.isRegistered<MonetizationController>()) {
         final List<SponsoredVideoAdModel> ads = Get.find<MonetizationController>().ads;
         for (final SponsoredVideoAdModel ad in ads.take(2)) {
-          if (ad.videoUrl.isNotEmpty) {
+          if (ad.videoUrl.isNotEmpty && !ad.videoUrl.contains('commondatastorage.googleapis.com')) {
             final int insertAt = feed.length >= 2 ? 2 : feed.length;
             feed.insert(
               insertAt,
@@ -357,6 +357,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
         child: PageView.builder(
           controller: _pageController,
           scrollDirection: Axis.vertical,
+          physics: const ClampingScrollPhysics(),
           onPageChanged: (i) => setState(() => _visibleSlideIndex = i),
           itemCount: feed.length,
           itemBuilder: (_, index) => _ReelSlide(
@@ -608,8 +609,8 @@ class _ReelSlideState extends State<_ReelSlide> {
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final double bottomInfoOffset = widget.embeddedInDashboard ? 104 : 26;
-    final double railBottomOffset = widget.embeddedInDashboard ? 168 : 96;
+    final double bottomInfoOffset = widget.embeddedInDashboard ? 94 : 26;
+    final double railBottomOffset = widget.embeddedInDashboard ? 94 : 96;
 
     return GetBuilder<LiveStreamController>(
       builder: (ctrl) {
