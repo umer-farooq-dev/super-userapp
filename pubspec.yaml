@@ -98,6 +98,8 @@ flutter:
     - assets/language/
     - assets/map/
     - assets/json/
+    - assets/video/
+    - assets/audio/
 
   fonts:
     - family: DMSans

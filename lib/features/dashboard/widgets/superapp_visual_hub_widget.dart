@@ -38,7 +38,7 @@ class SuperAppVisualHubWidget extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE11D48),
+                  color: const Color(0xFF039D55),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: const Row(
@@ -77,7 +77,7 @@ class SuperAppVisualHubWidget extends StatelessWidget {
                     subtitle: 'Vidéo 9:16',
                     icon: Icons.live_tv_rounded,
                     badge: 'LIVE',
-                    colors: const [Color(0xFF18181B), Color(0xFFE11D48)],
+                    colors: const [Color(0xFF064E3B), Color(0xFF039D55)],
                     onTap: () => Get.to(() => const TikTokReelsScreen()),
                   ),
                 if (classifiedsEnabled) ...[

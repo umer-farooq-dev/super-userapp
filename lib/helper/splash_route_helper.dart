@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:sixam_mart/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart/features/favourite/controllers/favourite_controller.dart';
 import 'package:sixam_mart/features/location/controllers/location_controller.dart';
+import 'package:sixam_mart/features/onboard/helpers/default_zone_helper.dart';
 import 'package:sixam_mart/features/notification/domain/models/notification_body_model.dart';
 import 'package:sixam_mart/features/pharmacy_module/prescription/screen/prescription_order_list_screen.dart';
 import 'package:sixam_mart/features/rental_module/rental_order/screens/taxi_order_details_screen.dart';
@@ -111,19 +112,14 @@ import 'package:sixam_mart/util/app_constants.dart';
   }
 
   void _newlyRegisteredRouteProcess() {
-    if(AppConstants.languages.length > 1) {
-      Get.offNamed(RouteHelper.getLanguageRoute('splash'));
-    }else {
-      Get.offNamed(RouteHelper.getOnBoardingRoute());
-    }
+    Get.offNamed(RouteHelper.getOnBoardingRoute());
   }
 
-  void _forGuestUserRouteProcess() {
-    if (AddressHelper.getUserAddressFromSharedPref() != null) {
-      Get.offNamed(RouteHelper.getInitialRoute(fromSplash: true));
-    } else {
-      Get.find<LocationController>().navigateToLocationScreen('splash', offNamed: true);
+  Future<void> _forGuestUserRouteProcess() async {
+    if (AddressHelper.getUserAddressFromSharedPref() == null) {
+      await DefaultZoneHelper.ensureReadyForFeed();
     }
+    Get.offNamed(RouteHelper.getInitialRoute(fromSplash: true));
   }
 
   Future<void> _handleUserRouting() async {

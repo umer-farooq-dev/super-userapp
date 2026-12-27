@@ -73,6 +73,10 @@ class ReelFeedItemModel {
   final String title;
   final String sellerName;
   final String videoUrl;
+  final String? thumbnailUrl;
+  final String? badgeText;
+  final Map<String, String>? httpHeaders;
+  final int? storeId;
   final double? priceXof;
   final int likeCount;
   final int favoriteCount;
@@ -84,6 +88,10 @@ class ReelFeedItemModel {
     required this.title,
     required this.sellerName,
     required this.videoUrl,
+    this.thumbnailUrl,
+    this.badgeText,
+    this.httpHeaders,
+    this.storeId,
     this.priceXof,
     this.likeCount = 0,
     this.favoriteCount = 0,

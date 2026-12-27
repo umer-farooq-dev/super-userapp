@@ -7,6 +7,7 @@ import 'package:sixam_mart/features/pharmacy_module/prescription/controllers/pre
 import 'package:sixam_mart/features/pharmacy_module/prescription/screen/prescription_order_list_screen.dart';
 import 'package:sixam_mart/features/classifieds/screens/classified_screen.dart';
 import 'package:sixam_mart/features/monetization/screens/boost_and_kyc_screen.dart';
+import 'package:sixam_mart/features/onboard/screens/onboarding_new_screen.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/reels/screens/tiktok_reels_screen.dart';
 import 'package:sixam_mart/features/profile/domain/constant.dart';
@@ -154,6 +155,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           iconAsset: Images.tracking,
           onTap: () => Get.to(() => const MyOrderScreen()),
         ),
+      ProfileMenuItem(
+        titleKey: 'Introduction Vidéo (Audio)',
+        iconAsset: Images.offersIcon,
+        onTap: () => Get.to(() => const OnBoardingNewScreen(fromProfileReplay: true)),
+      ),
       ProfileMenuItem(
         titleKey: 'Reels & LIVE',
         iconAsset: Images.offersIcon,

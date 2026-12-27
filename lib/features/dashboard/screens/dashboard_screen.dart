@@ -31,12 +31,12 @@ import 'package:sixam_mart/features/home/widgets/cashback_dialog_widget.dart';
 import 'package:sixam_mart/features/home/widgets/cashback_logo_widget.dart';
 import 'package:sixam_mart/features/language/controllers/language_controller.dart';
 import 'package:sixam_mart/features/location/controllers/location_controller.dart';
-import 'package:sixam_mart/features/offer/offer_screen.dart';
 import 'package:sixam_mart/features/order/controllers/order_controller.dart';
 import 'package:sixam_mart/features/order/screens/my_order_screen.dart';
 import 'package:sixam_mart/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart/features/profile/screens/profile_screen.dart';
 import 'package:sixam_mart/features/reels/screens/tiktok_reels_screen.dart';
+import 'package:sixam_mart/features/reels/widgets/superapp_create_sheet.dart';
 import 'package:sixam_mart/features/ride_share_module/ride_home/screens/biding_list_screen.dart';
 import 'package:sixam_mart/features/ride_share_module/ride_order/controllers/ride_controller.dart';
 import 'package:sixam_mart/features/service_module/booking_details/controllers/booking_controller.dart';
@@ -169,8 +169,11 @@ class DashboardScreenState extends State<DashboardScreen> {
     _pageController = PageController(initialPage: widget.pageIndex);
 
     _screens = [
+      TikTokReelsScreen(
+        embeddedInDashboard: true,
+        onOpenBoutique: () => _setPage(1),
+      ),
       const MainScreen(),
-      OfferScreen(onBackPressed: () => _setPage(0)),
       MyOrderScreen(onBackPressed: () => _setPage(0)),
       FavouriteScreen(onBackPressed: () => _setPage(0)),
       ProfileScreen(onBackPressed: () => _setPage(0)),
@@ -349,17 +352,15 @@ class DashboardScreenState extends State<DashboardScreen> {
                               builder: (context, constraints) {
                                 const indicatorWidth = 36.0;
                                 const indicatorHeight = 4.0;
-                                final bool showOffers = _showOffers(splashController);
-                                final bool showFavourite = _showFavourite(splashController);
                                 final List<int> visiblePages = [
-                                  if(showOffers) offersPageIndex,
+                                  0,
+                                  offersPageIndex,
                                   myOrdersPageIndex,
-                                  if(showFavourite) favouritePageIndex,
                                   profilePageIndex,
                                 ];
-                                const double livePillWidth = 76.0;
+                                const double livePillWidth = 68.0;
                                 final double availWidth = max(constraints.maxWidth - livePillWidth, 120.0);
-                                final itemWidth = availWidth / max(visiblePages.length, 3);
+                                final itemWidth = availWidth / visiblePages.length;
                                 final double rowInset = (availWidth - itemWidth * visiblePages.length) / 2;
                                 final selectedSlot = visiblePages.indexOf(_pageIndex);
                                 final int visualShift = (selectedSlot >= 2) ? 1 : 0;
@@ -400,13 +401,52 @@ class DashboardScreenState extends State<DashboardScreen> {
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
                                           _navSlot(
-                                            visible: showOffers, width: itemWidth,
+                                            visible: true, width: itemWidth,
                                             child: _FoodModuleBottomNavigationItem(
-                                              label: 'offers'.tr,
-                                              icon: Images.offersIcon,
-                                              selectedIcon: Images.offersIconSolid,
+                                              label: 'Vidéos',
+                                              icon: Images.homeSelect,
+                                              selectedIcon: Images.homeSelect,
+                                              isSelected: _pageIndex == 0,
+                                              onTap: () => _setPage(0),
+                                            ),
+                                          ),
+                                          _navSlot(
+                                            visible: true, width: itemWidth,
+                                            child: _FoodModuleBottomNavigationItem(
+                                              label: 'Boutique',
+                                              icon: Images.storeIcon,
+                                              selectedIcon: Images.storeIcon,
                                               isSelected: _pageIndex == offersPageIndex,
-                                              onTap: ()=> _setPage(offersPageIndex),
+                                              onTap: () => _setPage(offersPageIndex),
+                                            ),
+                                          ),
+                                          SizedBox(
+                                            width: livePillWidth,
+                                            child: Center(
+                                              child: InkWell(
+                                                onTap: () => SuperAppCreateSheet.show(context),
+                                                borderRadius: BorderRadius.circular(22),
+                                                child: Container(
+                                                  width: 52,
+                                                  height: 38,
+                                                  decoration: BoxDecoration(
+                                                    gradient: const LinearGradient(
+                                                      colors: [Color(0xFF039D55), Color(0xFF10B981)],
+                                                      begin: Alignment.topLeft,
+                                                      end: Alignment.bottomRight,
+                                                    ),
+                                                    borderRadius: BorderRadius.circular(14),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: const Color(0xFF039D55).withValues(alpha: 0.42),
+                                                        blurRadius: 10,
+                                                        offset: const Offset(0, 3),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  child: const Icon(Icons.add_rounded, color: Colors.white, size: 28),
+                                                ),
+                                              ),
                                             ),
                                           ),
                                           _navSlot(
@@ -417,52 +457,6 @@ class DashboardScreenState extends State<DashboardScreen> {
                                               selectedIcon: Images.orderIconSolid,
                                               isSelected: _pageIndex == 2,
                                               onTap: () => _setPage(2),
-                                            ),
-                                          ),
-                                          SizedBox(
-                                            width: livePillWidth,
-                                            child: InkWell(
-                                              onTap: () => Get.to(() => const TikTokReelsScreen()),
-                                              borderRadius: BorderRadius.circular(24),
-                                              child: Container(
-                                                margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                                decoration: BoxDecoration(
-                                                  gradient: const LinearGradient(
-                                                    colors: [Color(0xFF18181B), Color(0xFFE11D48)],
-                                                  ),
-                                                  borderRadius: BorderRadius.circular(24),
-                                                  boxShadow: [
-                                                    BoxShadow(
-                                                      color: const Color(0xFFE11D48).withValues(alpha: 0.35),
-                                                      blurRadius: 8,
-                                                      offset: const Offset(0, 2),
-                                                    ),
-                                                  ],
-                                                ),
-                                                child: const Row(
-                                                  mainAxisAlignment: MainAxisAlignment.center,
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
-                                                    SizedBox(width: 2),
-                                                    Text(
-                                                      'LIVE',
-                                                      style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w900),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ),
-                                            ),
-                                          ),
-                                          _navSlot(
-                                            visible: showFavourite, width: itemWidth,
-                                            child: _FoodModuleBottomNavigationItem(
-                                              label: 'favourite'.tr,
-                                              icon: Images.heartIcon,
-                                              selectedIcon: Images.heartIconSolid,
-                                              isSelected: _pageIndex == favouritePageIndex,
-                                              onTap: () => _setPage(favouritePageIndex),
                                             ),
                                           ),
                                           _navSlot(
@@ -593,8 +587,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   void _setPage(int requestedPageIndex) {
     final SplashController splashController = Get.find<SplashController>();
-    final bool isHiddenTab = (requestedPageIndex == offersPageIndex && !_showOffers(splashController))
-        || (requestedPageIndex == favouritePageIndex && !_showFavourite(splashController));
+    final bool isHiddenTab = (requestedPageIndex == favouritePageIndex && !_showFavourite(splashController));
     final int pageIndex = isHiddenTab ? 0 : requestedPageIndex;
     final int previousIndex = _pageIndex;
     if (pageIndex == offersPageIndex && previousIndex != offersPageIndex) {
@@ -656,9 +649,6 @@ class DashboardScreenState extends State<DashboardScreen> {
   static const int favouritePageIndex = 3;
 
   static const int profilePageIndex = 4;
-
-  bool _showOffers(SplashController splashController) => splashController.hasOfferableModule
-      && ![AppConstants.taxi, AppConstants.ride, AppConstants.parcel].contains(_selectedModuleType(splashController));
 
   bool _showFavourite(SplashController splashController) => splashController.hasOfferableModule
       && ![AppConstants.parcel, AppConstants.ride].contains(_selectedModuleType(splashController));
