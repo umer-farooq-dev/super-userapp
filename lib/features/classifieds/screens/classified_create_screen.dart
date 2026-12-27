@@ -52,13 +52,13 @@ class _ClassifiedCreateScreenState extends State<ClassifiedCreateScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: _titleCtrl,
-                decoration: const InputDecoration(labelText: 'Title', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Titre de l\'article', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _priceCtrl,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Price (FCFA)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Prix (FCFA)', border: OutlineInputBorder()),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -68,17 +68,21 @@ class _ClassifiedCreateScreenState extends State<ClassifiedCreateScreen> {
               ),
               Wrap(
                 spacing: 8,
-                children: ['new', 'used', 'refurbished']
-                    .map((c) => ChoiceChip(
-                          label: Text(c.toUpperCase()),
-                          selected: _condition == c,
-                          onSelected: (_) => setState(() => _condition = c),
+                children: const [
+                  ('new', 'NEUF'),
+                  ('used', 'OCCASION'),
+                  ('refurbished', 'RECONDITIONNÉ'),
+                ]
+                    .map((entry) => ChoiceChip(
+                          label: Text(entry.$2),
+                          selected: _condition == entry.$1,
+                          onSelected: (_) => setState(() => _condition = entry.$1),
                         ))
                     .toList(),
               ),
               if (_selectedCategory != null && _selectedCategory!.attributes.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                const Text('Details', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                const Text('Détails', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 const SizedBox(height: 8),
                 ..._selectedCategory!.attributes.map(_buildDynamicField),
               ],
@@ -86,7 +90,7 @@ class _ClassifiedCreateScreenState extends State<ClassifiedCreateScreen> {
               TextField(
                 controller: _descCtrl,
                 maxLines: 3,
-                decoration: const InputDecoration(labelText: 'Description (Optional)', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: 'Description (Optionnel)', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 20),
               ElevatedButton(
@@ -109,7 +113,7 @@ class _ClassifiedCreateScreenState extends State<ClassifiedCreateScreen> {
                       },
                 child: controller.isSubmitting
                     ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Text('Publish'),
+                    : const Text('Publier'),
               ),
             ],
           );

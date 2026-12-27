@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sixam_mart/api/api_client.dart';
-import 'package:sixam_mart/common/widgets/custom_snackbar.dart';
 import 'package:sixam_mart/features/chat/screens/conversation_screen.dart';
 import 'package:sixam_mart/features/classifieds/controllers/classifieds_controller.dart';
 import 'package:sixam_mart/features/classifieds/domain/models/classified_model.dart';
@@ -85,15 +84,101 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
       widget.onBuyNowTap!(item);
       return;
     }
-    if (item.storeId != null && item.storeId! > 0) {
-      Get.toNamed(RouteHelper.getStoreRoute(id: item.storeId, page: 'store', slug: ''));
-    } else if (item.badgeText == 'ANNONCE') {
-      Get.to(() => const ClassifiedsScreen());
-    } else if (widget.onOpenBoutique != null) {
-      widget.onOpenBoutique!();
-    } else {
-      showCustomSnackBar('Ouverture de la boutique...', isError: false);
-    }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0A1F14),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 14),
+                  decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(2)),
+                ),
+              ),
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(color: _superGreen, borderRadius: BorderRadius.circular(8)),
+                    child: Text(item.badgeText ?? 'VIDÉO',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
+                  ),
+                  if (item.priceXof != null) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: _accentGreen, borderRadius: BorderRadius.circular(8)),
+                      child: Text('${item.priceXof!.toStringAsFixed(0)} FCFA',
+                          style: const TextStyle(color: Color(0xFF022C22), fontWeight: FontWeight.w900, fontSize: 12)),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text('@${item.sellerName}',
+                  style: const TextStyle(color: _accentGreen, fontWeight: FontWeight.w800, fontSize: 14)),
+              const SizedBox(height: 4),
+              Text(item.title,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _superGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                      icon: const Icon(Icons.storefront_rounded, size: 19),
+                      label: const Text('Commander / Boutique', style: TextStyle(fontWeight: FontWeight.w800)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        if (item.storeId != null && item.storeId! > 0) {
+                          Get.toNamed(RouteHelper.getStoreRoute(
+                            id: item.storeId,
+                            page: 'store_new',
+                            slug: 'store_${item.storeId}',
+                          ));
+                        } else if (item.badgeText == 'ANNONCE') {
+                          Get.to(() => const ClassifiedsScreen());
+                        } else if (widget.onOpenBoutique != null) {
+                          widget.onOpenBoutique!();
+                        }
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: const BorderSide(color: _accentGreen),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.mic_rounded, size: 18, color: _accentGreen),
+                    label: const Text('Audio'),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _defaultVoiceAction();
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _defaultVoiceAction() {
@@ -103,9 +188,62 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
     }
     if (AuthHelper.isLoggedIn()) {
       Get.to(() => const ConversationScreen());
-    } else {
-      showCustomSnackBar('Appuyez sur le micro ou connectez-vous pour discuter avec le vendeur', isError: false);
+      return;
     }
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0A1F14),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: _superGreen,
+                    child: Icon(Icons.mic_rounded, color: Colors.white),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Discussion Vocale avec le Vendeur',
+                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Connectez-vous pour envoyer un message vocal ou négocier le prix directement avec le vendeur.',
+                style: TextStyle(color: Colors.white70, fontSize: 13.5),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _superGreen,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                  icon: const Icon(Icons.login_rounded, size: 19),
+                  label: const Text('Se connecter / S\'inscrire', style: TextStyle(fontWeight: FontWeight.w800)),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    Get.toNamed(RouteHelper.getSignInRoute(RouteHelper.main));
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
