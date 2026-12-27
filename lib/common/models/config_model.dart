@@ -1267,6 +1267,9 @@ class SuperAppFeatures {
   bool quickOfferEnabled = true;
   bool intercityHubEnabled = true;
   String defaultVoiceLang = 'fr';
+  bool introVideoEnabled = true;
+  String? introVideoUrl;
+  Map<String, String> introAudioUrls = const <String, String>{};
 
   SuperAppFeatures({
     this.voiceFirstUx = true,
@@ -1279,6 +1282,9 @@ class SuperAppFeatures {
     this.quickOfferEnabled = true,
     this.intercityHubEnabled = true,
     this.defaultVoiceLang = 'fr',
+    this.introVideoEnabled = true,
+    this.introVideoUrl,
+    this.introAudioUrls = const <String, String>{},
   });
 
   SuperAppFeatures.fromJson(Map<String, dynamic> json) {
@@ -1292,6 +1298,23 @@ class SuperAppFeatures {
     quickOfferEnabled = json['quick_offer_enabled'] == null ? true : TypeConverterHelper.getBool(json['quick_offer_enabled']);
     intercityHubEnabled = json['intercity_hub_enabled'] == null ? true : TypeConverterHelper.getBool(json['intercity_hub_enabled']);
     defaultVoiceLang = json['default_voice_lang']?.toString() ?? 'fr';
+    introVideoEnabled = json['intro_video_enabled'] == null ? true : TypeConverterHelper.getBool(json['intro_video_enabled']);
+    final String? rawVideoUrl = json['intro_video_url']?.toString().trim();
+    introVideoUrl = (rawVideoUrl != null && rawVideoUrl.isNotEmpty) ? rawVideoUrl : null;
+    final dynamic rawAudioMap = json['intro_audio_urls'];
+    if (rawAudioMap is Map) {
+      final Map<String, String> parsed = <String, String>{};
+      rawAudioMap.forEach((dynamic k, dynamic v) {
+        final String key = k?.toString().trim() ?? '';
+        final String val = v?.toString().trim() ?? '';
+        if (key.isNotEmpty && val.isNotEmpty) {
+          parsed[key] = val;
+        }
+      });
+      introAudioUrls = parsed;
+    } else {
+      introAudioUrls = const <String, String>{};
+    }
   }
 
   Map<String, dynamic> toJson() => {
@@ -1305,5 +1328,8 @@ class SuperAppFeatures {
     'quick_offer_enabled': quickOfferEnabled,
     'intercity_hub_enabled': intercityHubEnabled,
     'default_voice_lang': defaultVoiceLang,
+    'intro_video_enabled': introVideoEnabled,
+    'intro_video_url': introVideoUrl,
+    'intro_audio_urls': introAudioUrls,
   };
 }
