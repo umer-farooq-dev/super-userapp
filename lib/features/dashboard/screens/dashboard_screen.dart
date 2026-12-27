@@ -106,6 +106,12 @@ class DashboardScreenState extends State<DashboardScreen> {
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
+    if (_pageIndex == 0) {
+      if (!_navBarVisible) {
+        setState(() => _navBarVisible = true);
+      }
+      return false;
+    }
     if (notification is UserScrollNotification && notification.metrics.axis == Axis.vertical) {
       if (notification.direction == ScrollDirection.reverse && _navBarVisible) {
         setState(() => _navBarVisible = false);
@@ -599,6 +605,9 @@ class DashboardScreenState extends State<DashboardScreen> {
     setState(() {
       _pageController!.jumpToPage(pageIndex);
       _pageIndex = pageIndex;
+      if (pageIndex == 0) {
+        _navBarVisible = true;
+      }
     });
 
     if (previousIndex == offersPageIndex && pageIndex != offersPageIndex) {
