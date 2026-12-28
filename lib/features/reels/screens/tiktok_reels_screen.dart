@@ -159,7 +159,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(color: _superGreen, borderRadius: BorderRadius.circular(8)),
-                    child: Text(item.badgeText ?? 'VIDÉO',
+                    child: Text(item.badgeText ?? 'badge_video'.tr,
                         style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11)),
                   ),
                   if (item.priceXof != null) ...[
@@ -191,7 +191,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.storefront_rounded, size: 19),
-                      label: const Text('Commander / Boutique', style: TextStyle(fontWeight: FontWeight.w800)),
+                      label: Text('order_store_btn'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
                       onPressed: () async {
                         Navigator.pop(ctx);
                         _navigatedAway = true;
@@ -264,25 +264,25 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Row(
+              Row(
                 children: [
-                  CircleAvatar(
+                  const CircleAvatar(
                     backgroundColor: _superGreen,
                     child: Icon(Icons.mic_rounded, color: Colors.white),
                   ),
-                  SizedBox(width: 12),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      'Discussion Vocale avec le Vendeur',
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
+                      'voice_chat_title'.tr,
+                      style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
-              const Text(
-                'Connectez-vous pour envoyer un message vocal ou négocier le prix directement avec le vendeur.',
-                style: TextStyle(color: Colors.white70, fontSize: 13.5),
+              Text(
+                'voice_chat_desc'.tr,
+                style: const TextStyle(color: Colors.white70, fontSize: 13.5),
               ),
               const SizedBox(height: 16),
               SizedBox(
@@ -295,7 +295,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                   icon: const Icon(Icons.login_rounded, size: 19),
-                  label: const Text('Se connecter / S\'inscrire', style: TextStyle(fontWeight: FontWeight.w800)),
+                  label: Text('login_signup_btn'.tr, style: const TextStyle(fontWeight: FontWeight.w800)),
                   onPressed: () {
                     Navigator.pop(ctx);
                     Get.toNamed(RouteHelper.getSignInRoute(RouteHelper.main));
@@ -347,14 +347,14 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                           color: _superGreen.withValues(alpha: 0.9),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.play_circle_outline_rounded, color: Colors.white, size: 15),
-                            SizedBox(width: 4),
+                            const Icon(Icons.play_circle_outline_rounded, color: Colors.white, size: 15),
+                            const SizedBox(width: 4),
                             Text(
-                              'Intro',
-                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
+                              'intro_btn'.tr,
+                              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
                             ),
                           ],
                         ),
@@ -368,7 +368,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                         children: [
                           const SizedBox(width: 8),
                           _TabPill(
-                            label: 'Pour Toi',
+                            label: 'for_you_tab'.tr,
                             active: _activeTab == 0,
                             onTap: () {
                               setState(() => _activeTab = 0);
@@ -378,7 +378,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                           if (liveEnabled) ...[
                             const SizedBox(width: 14),
                             _TabPill(
-                              label: 'EN DIRECT',
+                              label: 'live_tab'.tr,
                               isLive: true,
                               active: _activeTab == 1,
                               onTap: () {
@@ -390,7 +390,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                           if (widget.onOpenBoutique != null) ...[
                             const SizedBox(width: 14),
                             _TabPill(
-                              label: 'Boutique',
+                              label: 'boutique_tab'.tr,
                               active: false,
                               onTap: widget.onOpenBoutique!,
                             ),
