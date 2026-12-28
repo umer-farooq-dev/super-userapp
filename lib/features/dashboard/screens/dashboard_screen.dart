@@ -80,6 +80,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   Animation<double>? _secondaryAnimation;
   bool _coveredByOpaque = false;
+  final ValueNotifier<bool> _reelsTabActive = ValueNotifier<bool>(true);
 
   @override
   void didChangeDependencies() {
@@ -103,6 +104,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
   void _updateHomeStatusBarTint() {
     HomeStatusBarTint.active.value = mounted && !ResponsiveHelper.isWeb() && _pageIndex == 0 && !_coveredByOpaque;
+    _reelsTabActive.value = mounted && _pageIndex == 0 && !_coveredByOpaque;
   }
 
   bool _handleScrollNotification(ScrollNotification notification) {
@@ -173,10 +175,12 @@ class DashboardScreenState extends State<DashboardScreen> {
     _moduleBeforeMyOrders = Get.find<SplashController>().module;
 
     _pageController = PageController(initialPage: widget.pageIndex);
+    _reelsTabActive.value = widget.pageIndex == 0;
 
     _screens = [
       TikTokReelsScreen(
         embeddedInDashboard: true,
+        activeNotifier: _reelsTabActive,
         onOpenBoutique: () => _setPage(1),
       ),
       const MainScreen(),
@@ -195,6 +199,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _secondaryAnimation?.removeListener(_onCoverChanged);
+    _reelsTabActive.dispose();
     _pageController?.dispose();
     HomeStatusBarTint.active.value = false;
     super.dispose();

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
@@ -28,6 +29,7 @@ class TikTokReelsScreen extends StatefulWidget {
   final void Function(ReelFeedItemModel item)? onBuyNowTap;
   final bool embeddedInDashboard;
   final VoidCallback? onOpenBoutique;
+  final ValueListenable<bool>? activeNotifier;
 
   const TikTokReelsScreen({
     super.key,
@@ -36,24 +38,57 @@ class TikTokReelsScreen extends StatefulWidget {
     this.onBuyNowTap,
     this.embeddedInDashboard = false,
     this.onOpenBoutique,
+    this.activeNotifier,
   });
 
   @override
   State<TikTokReelsScreen> createState() => _TikTokReelsScreenState();
 }
 
-class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
+class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindingObserver {
   static const Color _superGreen = Color(0xFF039D55);
   static const Color _accentGreen = Color(0xFF2EEB94);
 
   final PageController _pageController = PageController();
   int _activeTab = 0;
   int _visibleSlideIndex = 0;
+  bool _notifierActive = true;
+  bool _appResumed = true;
+  bool _tickerActive = true;
+
+  bool get _isFeedActive => _notifierActive && _appResumed && _tickerActive && _activeTab == 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _notifierActive = widget.activeNotifier?.value ?? true;
+    widget.activeNotifier?.addListener(_onNotifierChanged);
     _loadAllFeedSources();
+  }
+
+  void _onNotifierChanged() {
+    final bool next = widget.activeNotifier?.value ?? true;
+    if (next != _notifierActive && mounted) {
+      setState(() => _notifierActive = next);
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool ticker = TickerMode.of(context);
+    if (ticker != _tickerActive) {
+      _tickerActive = ticker;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final bool resumed = state == AppLifecycleState.resumed;
+    if (resumed != _appResumed && mounted) {
+      setState(() => _appResumed = resumed);
+    }
   }
 
   void _loadAllFeedSources() {
@@ -75,6 +110,8 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    widget.activeNotifier?.removeListener(_onNotifierChanged);
     _pageController.dispose();
     super.dispose();
   }
@@ -500,7 +537,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> {
           itemCount: feed.length,
           itemBuilder: (_, index) => _ReelSlide(
             item: feed[index],
-            isActive: index == _visibleSlideIndex,
+            isActive: _isFeedActive && index == _visibleSlideIndex,
             embeddedInDashboard: widget.embeddedInDashboard,
             onVoiceChatTap: _defaultVoiceAction,
             onBuyNowTap: () => _defaultBuyAction(feed[index]),
