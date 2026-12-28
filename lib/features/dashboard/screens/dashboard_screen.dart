@@ -414,7 +414,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                                           _navSlot(
                                             visible: true, width: itemWidth,
                                             child: _FoodModuleBottomNavigationItem(
-                                              label: 'Vidéos',
+                                              label: 'videos_tab'.tr,
                                               icon: Images.homeSelect,
                                               selectedIcon: Images.homeSelect,
                                               isSelected: _pageIndex == 0,
@@ -424,7 +424,7 @@ class DashboardScreenState extends State<DashboardScreen> {
                                           _navSlot(
                                             visible: true, width: itemWidth,
                                             child: _FoodModuleBottomNavigationItem(
-                                              label: 'Boutique',
+                                              label: 'boutique_tab'.tr,
                                               icon: Images.storeIcon,
                                               selectedIcon: Images.storeIcon,
                                               isSelected: _pageIndex == offersPageIndex,

@@ -156,22 +156,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
           onTap: () => Get.to(() => const MyOrderScreen()),
         ),
       ProfileMenuItem(
-        titleKey: 'Introduction Vidéo (Audio)',
+        titleKey: 'profile_intro_video',
         iconAsset: Images.message,
         onTap: () => Get.to(() => const OnBoardingNewScreen(fromProfileReplay: true)),
       ),
       ProfileMenuItem(
-        titleKey: 'Reels & LIVE',
+        titleKey: 'profile_reels_live',
         iconAsset: Images.message,
         onTap: () => Get.to(() => const TikTokReelsScreen()),
       ),
       ProfileMenuItem(
-        titleKey: 'Petites Annonces',
+        titleKey: 'profile_classifieds',
         iconAsset: Images.storeIcon,
         onTap: () => Get.to(() => const ClassifiedsScreen()),
       ),
       ProfileMenuItem(
-        titleKey: 'Boost & Vérification KYC',
+        titleKey: 'profile_boost_kyc',
         iconAsset: Images.proPlanCrown,
         onTap: () => Get.to(() => const BoostAndKycScreen()),
       ),

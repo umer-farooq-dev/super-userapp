@@ -45,26 +45,26 @@ class SuperAppCreateSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            const Row(
+            Row(
               children: [
-                Icon(Icons.add_circle_rounded, color: Color(0xFF2EEB94), size: 26),
-                SizedBox(width: 10),
+                const Icon(Icons.add_circle_rounded, color: Color(0xFF2EEB94), size: 26),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Que voulez-vous faire ?',
-                    style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
+                    'what_to_do'.tr,
+                    style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800),
                   ),
                 ),
-                VoiceSpeakerButton(promptKey: 'classifieds_intro', color: Colors.white, size: 24),
+                const VoiceSpeakerButton(promptKey: 'classifieds_intro', color: Colors.white, size: 24),
               ],
             ),
             const SizedBox(height: 18),
             if (classifiedsEnabled)
               _CreateOptionTile(
                 icon: Icons.add_a_photo_rounded,
-                badge: 'PHOTO • VIDÉO • VOIX',
-                title: 'Publier un Article',
-                subtitle: 'Filmez ou photographiez et parlez au micro pour vendre',
+                badge: 'publish_item_badge'.tr,
+                title: 'publish_item_title'.tr,
+                subtitle: 'publish_item_sub'.tr,
                 gradient: const [Color(0xFF039D55), Color(0xFF059669)],
                 onTap: () {
                   Navigator.pop(context);
@@ -75,9 +75,9 @@ class SuperAppCreateSheet extends StatelessWidget {
             if (liveEnabled)
               _CreateOptionTile(
                 icon: Icons.sensors_rounded,
-                badge: 'EN DIRECT',
-                title: 'Lancer une Vente Live',
-                subtitle: 'Montrez vos produits en direct et recevez des commandes',
+                badge: 'go_live_badge'.tr,
+                title: 'go_live_title'.tr,
+                subtitle: 'go_live_sub'.tr,
                 gradient: const [Color(0xFF14532D), Color(0xFFE11D48)],
                 onTap: () {
                   Navigator.pop(context);
