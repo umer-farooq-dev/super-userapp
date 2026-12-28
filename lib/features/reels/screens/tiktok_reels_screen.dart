@@ -50,13 +50,22 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
   static const Color _accentGreen = Color(0xFF2EEB94);
 
   final PageController _pageController = PageController();
+  final ValueNotifier<bool> _feedActiveNotifier = ValueNotifier<bool>(true);
   int _activeTab = 0;
   int _visibleSlideIndex = 0;
   bool _notifierActive = true;
   bool _appResumed = true;
   bool _tickerActive = true;
+  bool _navigatedAway = false;
 
-  bool get _isFeedActive => _notifierActive && _appResumed && _tickerActive && _activeTab == 0;
+  bool get _isFeedActive => _notifierActive && _appResumed && _tickerActive && !_navigatedAway && _activeTab == 0;
+
+  void _syncFeedActive() {
+    final bool next = _isFeedActive;
+    if (_feedActiveNotifier.value != next) {
+      _feedActiveNotifier.value = next;
+    }
+  }
 
   @override
   void initState() {
@@ -64,6 +73,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
     WidgetsBinding.instance.addObserver(this);
     _notifierActive = widget.activeNotifier?.value ?? true;
     widget.activeNotifier?.addListener(_onNotifierChanged);
+    _syncFeedActive();
     _loadAllFeedSources();
   }
 
@@ -72,6 +82,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
     if (next != _notifierActive && mounted) {
       setState(() => _notifierActive = next);
     }
+    _syncFeedActive();
   }
 
   @override
@@ -80,6 +91,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
     final bool ticker = TickerMode.of(context);
     if (ticker != _tickerActive) {
       _tickerActive = ticker;
+      _syncFeedActive();
     }
   }
 
@@ -89,6 +101,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
     if (resumed != _appResumed && mounted) {
       setState(() => _appResumed = resumed);
     }
+    _syncFeedActive();
   }
 
   void _loadAllFeedSources() {
@@ -112,6 +125,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.activeNotifier?.removeListener(_onNotifierChanged);
+    _feedActiveNotifier.dispose();
     _pageController.dispose();
     super.dispose();
   }
@@ -178,18 +192,24 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                       ),
                       icon: const Icon(Icons.storefront_rounded, size: 19),
                       label: const Text('Commander / Boutique', style: TextStyle(fontWeight: FontWeight.w800)),
-                      onPressed: () {
+                      onPressed: () async {
                         Navigator.pop(ctx);
+                        _navigatedAway = true;
+                        _syncFeedActive();
                         if (item.storeId != null && item.storeId! > 0) {
-                          Get.toNamed(RouteHelper.getStoreRoute(
+                          await Get.toNamed(RouteHelper.getStoreRoute(
                             id: item.storeId,
                             page: 'store_new',
                             slug: 'store_${item.storeId}',
                           ));
                         } else if (item.badgeText == 'ANNONCE') {
-                          Get.to(() => const ClassifiedsScreen());
+                          await Get.to(() => const ClassifiedsScreen());
                         } else if (widget.onOpenBoutique != null) {
                           widget.onOpenBoutique!();
+                        }
+                        if (mounted) {
+                          _navigatedAway = false;
+                          _syncFeedActive();
                         }
                       },
                     ),
@@ -218,13 +238,19 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
     );
   }
 
-  void _defaultVoiceAction() {
+  Future<void> _defaultVoiceAction() async {
     if (widget.onVoiceChatTap != null) {
       widget.onVoiceChatTap!();
       return;
     }
     if (AuthHelper.isLoggedIn()) {
-      Get.to(() => const ConversationScreen());
+      _navigatedAway = true;
+      _syncFeedActive();
+      await Get.to(() => const ConversationScreen());
+      if (mounted) {
+        _navigatedAway = false;
+        _syncFeedActive();
+      }
       return;
     }
     showModalBottomSheet<void>(
@@ -344,7 +370,10 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                           _TabPill(
                             label: 'Pour Toi',
                             active: _activeTab == 0,
-                            onTap: () => setState(() => _activeTab = 0),
+                            onTap: () {
+                              setState(() => _activeTab = 0);
+                              _syncFeedActive();
+                            },
                           ),
                           if (liveEnabled) ...[
                             const SizedBox(width: 14),
@@ -352,7 +381,10 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
                               label: 'EN DIRECT',
                               isLive: true,
                               active: _activeTab == 1,
-                              onTap: () => setState(() => _activeTab = 1),
+                              onTap: () {
+                                setState(() => _activeTab = 1);
+                                _syncFeedActive();
+                              },
                             ),
                           ],
                           if (widget.onOpenBoutique != null) ...[
@@ -538,6 +570,7 @@ class _TikTokReelsScreenState extends State<TikTokReelsScreen> with WidgetsBindi
           itemBuilder: (_, index) => _ReelSlide(
             item: feed[index],
             isActive: _isFeedActive && index == _visibleSlideIndex,
+            feedActiveListenable: _feedActiveNotifier,
             embeddedInDashboard: widget.embeddedInDashboard,
             onVoiceChatTap: _defaultVoiceAction,
             onBuyNowTap: () => _defaultBuyAction(feed[index]),
@@ -655,6 +688,7 @@ class _TabPill extends StatelessWidget {
 class _ReelSlide extends StatefulWidget {
   final ReelFeedItemModel item;
   final bool isActive;
+  final ValueListenable<bool>? feedActiveListenable;
   final bool embeddedInDashboard;
   final VoidCallback? onVoiceChatTap;
   final VoidCallback? onBuyNowTap;
@@ -662,6 +696,7 @@ class _ReelSlide extends StatefulWidget {
   const _ReelSlide({
     required this.item,
     this.isActive = true,
+    this.feedActiveListenable,
     this.embeddedInDashboard = false,
     this.onVoiceChatTap,
     this.onBuyNowTap,
@@ -681,7 +716,18 @@ class _ReelSlideState extends State<_ReelSlide> {
   @override
   void initState() {
     super.initState();
+    widget.feedActiveListenable?.addListener(_syncPlayback);
     _initVideo();
+  }
+
+  void _syncPlayback() {
+    if (_videoCtrl == null || !_videoCtrl!.value.isInitialized) return;
+    final bool shouldPlay = widget.isActive && (widget.feedActiveListenable?.value ?? true);
+    if (shouldPlay && !_videoCtrl!.value.isPlaying) {
+      _videoCtrl!.play();
+    } else if (!shouldPlay && _videoCtrl!.value.isPlaying) {
+      _videoCtrl!.pause();
+    }
   }
 
   void _initVideo() {
@@ -692,9 +738,7 @@ class _ReelSlideState extends State<_ReelSlide> {
     )..initialize().then((_) {
         if (!mounted) return;
         _videoCtrl?.setLooping(true);
-        if (widget.isActive) {
-          _videoCtrl?.play();
-        }
+        _syncPlayback();
         setState(() {});
       }).catchError((_) {
         if (mounted) setState(() => _videoFailed = true);
@@ -704,13 +748,18 @@ class _ReelSlideState extends State<_ReelSlide> {
   @override
   void didUpdateWidget(covariant _ReelSlide oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.isActive != widget.isActive && _videoCtrl != null && _videoCtrl!.value.isInitialized) {
-      widget.isActive ? _videoCtrl!.play() : _videoCtrl!.pause();
+    if (oldWidget.feedActiveListenable != widget.feedActiveListenable) {
+      oldWidget.feedActiveListenable?.removeListener(_syncPlayback);
+      widget.feedActiveListenable?.addListener(_syncPlayback);
+    }
+    if (oldWidget.isActive != widget.isActive) {
+      _syncPlayback();
     }
   }
 
   @override
   void dispose() {
+    widget.feedActiveListenable?.removeListener(_syncPlayback);
     _videoCtrl?.dispose();
     super.dispose();
   }
